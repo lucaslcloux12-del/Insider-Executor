@@ -1,53 +1,68 @@
-# INSIDER EXECUTOR v3.0
+# INSIDER EXECUTOR v4.0
 
-Interface in-game inspirada no layout do Xeno, com identidade própria do Insider.
+Central de scripts in-game inspirada no layout do Xeno, com marca própria Insider.
 
 **Made by:** @tiktoklucas._.01  
 **Creator:** LucaslcGamer12
 
-## Recursos
+## Interface
 
-- **Dashboard:** PlaceId, UniverseId, JobId, jogadores, ping e identificação do executor quando disponível.
-- **Executor:** editor Luau, múltiplas abas, criar/fechar abas, Execute, Clear, Save e Open.
-- **Script Hub:** busca dinâmica no catálogo público do ScriptBlox, ordenação por mais recentes/visualizações/curtidas e paginação.
-- **Load to editor:** carrega o código retornado pelo ScriptBlox em uma aba para revisão antes da execução.
-- **Client Manager:** lista os jogadores visíveis na sessão e permite copiar o username quando o executor oferece clipboard.
-- **Settings:** temas, tecla RightShift para ocultar/mostrar a janela e informações de armazenamento.
-- Janela arrastável, minimizável, expansível e fechável.
-- Console de saída com logs e erros.
+- **Dashboard:** links do projeto, versão, novidades e créditos.
+- **Executor:** editor Luau com várias abas, numeração de linhas, Execute, Clear, Kill Roblox (limitação informativa), Save, Open e Attach (identificação da sessão atual).
+- **Script Hub:** catálogo público ScriptBlox com busca, cards com imagens/metadados, paginação, filtro Verified, Universal, Patched, Key system, Script type, Game/PlaceId, Owner, ordenação e direção.
+- **Client Manager:** lista de jogadores da sessão, avatar, nome, experiência atual e PlaceId. A lupa abre o Script Hub já filtrado pelo PlaceId da experiência atual.
+- **Settings:** abas General, Integrations, Startup, Appearance e Window.
+- Janela arrastável, minimizável, expansível e alternável com RightShift.
+- Temas de destaque e console de saída.
 
 ## Loadstring
 
-Em um executor que ofereça suporte a HTTP e `loadstring`, use:
+Em um executor compatível com \`loadstring\` e HTTP:
 
-```lua
+\`\`\`lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/lucaslcloux12-del/Insider-Executor/main/Insider.lua"))()
-```
+\`\`\`
 
-O script cria a interface no cliente atual. Ele não injeta um processo externo nem substitui o mecanismo do executor que já está aberto.
+## ScriptBlox: integração real
 
-## ScriptBlox
+O Script Hub usa os endpoints públicos oficiais documentados pelo ScriptBlox:
 
-O Script Hub consulta o endpoint público de busca do ScriptBlox e carrega resultados por páginas. A lista não é uma coleção local de três exemplos: os resultados são consultados dinamicamente conforme a pesquisa e a ordenação.
+- Busca: \`/api/script/search\`
+- Catálogo/fetch: \`/api/script/fetch\`
+- Código raw de um script: \`/api/script/raw/:script\`
 
-A disponibilidade depende do próprio ScriptBlox, do endpoint público, dos limites de requisição e das funções HTTP oferecidas pelo executor. Não é possível exibir literalmente todo o catálogo de uma só vez; use a pesquisa e **Load more results** para percorrer os resultados retornados.
+Parâmetros usados: \`q\`, \`page\`, \`max\`, \`mode\`, \`patched\`, \`key\`, \`universal\`, \`verified\`, \`sortBy\`, \`order\`, \`owner\` e \`placeId\`.
 
-## Compatibilidade
+Documentação: https://docs.scriptblox.com/docs/scripts/search  
+Filtros de catálogo: https://docs.scriptblox.com/docs/scripts/fetch  
+Código individual: https://docs.scriptblox.com/docs/scripts/individual
 
-O Insider usa a interface padrão do Roblox e detecta algumas funções opcionais do executor:
-- HTTP: `request`, `http_request`, `syn.request` ou `game:HttpGet`.
-- Execução: `loadstring`.
-- Arquivos: `writefile`, `readfile`, `listfiles` e `makefolder`.
-- Clipboard: `setclipboard` ou `toclipboard`.
+O Script Hub pede no máximo 20 resultados por página, respeitando o limite documentado. Use **Load more scripts** para avançar.
 
-A disponibilidade e os nomes dessas funções variam entre executores. Portanto, não é possível garantir que cada recurso funcione em absolutamente todos eles.
+## Lupa do Client Manager
 
-## Limitações visíveis
+Todos os jogadores listados pelo Client Manager estão na mesma sessão/servidor Roblox, portanto compartilham o PlaceId da experiência. Ao clicar na lupa de uma linha, o Insider:
 
-- **Attach:** o Insider já está rodando dentro do cliente; o botão identifica o executor quando essa informação está disponível. Não faz injeção.
-- **Kill Roblox:** um script de interface dentro do cliente não tem permissão para encerrar o processo do Roblox. O botão informa essa limitação em vez de simular uma ação.
-- Alguns scripts do ScriptBlox podem não expor o código pela API, estar indisponíveis, exigir chave ou depender de funções específicas de outro executor.
+1. Abre a seção Script Hub.
+2. Aplica o PlaceId atual como filtro de jogo.
+3. Busca os scripts publicados no ScriptBlox para essa experiência.
+
+O cliente não consegue consultar scripts privados, códigos locais ou a atividade de executores de outros jogadores. A busca é pelo catálogo público do ScriptBlox para a experiência atual, não por arquivos privados de cada jogador.
+
+## Compatibilidade e limitações
+
+O Insider usa APIs padrão de interface do Roblox e detecta funções opcionais do executor quando presentes:
+
+- HTTP: \`request\`, \`http_request\`, \`syn.request\` ou \`game:HttpGet\`.
+- Execução: \`loadstring\`.
+- Arquivos: \`writefile\`, \`readfile\`, \`listfiles\` e \`makefolder\`.
+- Clipboard: \`setclipboard\` ou \`toclipboard\`.
+- Identificação: \`identifyexecutor\` ou \`getexecutorname\`.
+
+Essas funções variam entre executores. Imagens externas podem não ser renderizadas por todos os ambientes; o Script Hub ainda mostra os dados textuais do resultado quando uma imagem não puder ser carregada.
+
+**Attach** identifica o executor na sessão que já está rodando; não injeta outro processo. **Kill Roblox** não encerra o processo do sistema operacional, pois uma interface dentro do cliente não tem essa permissão. **Always on Top** no nível do desktop é controlado pelo aplicativo executor, não por um ScreenGui.
 
 ## Segurança
 
-Scripts de terceiros podem conter código malicioso, solicitar permissões inesperadas ou tentar acessar funções privilegiadas do executor. Revise o código carregado no editor antes de clicar em **Execute**. O Insider não verifica nem certifica os scripts publicados por terceiros.
+Scripts do catálogo são enviados por terceiros. Revise o código antes de executar. Scripts podem depender de APIs específicas do executor ou deixar de funcionar quando o jogo/serviço muda. A disponibilidade e os limites da API do ScriptBlox são controlados pelo próprio serviço.
