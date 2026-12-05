@@ -1,43 +1,53 @@
-# Insider Executor — In-game Workbench
+# INSIDER EXECUTOR v3.0
 
-Workbench visual para usar dentro de uma experiência Roblox própria ou de teste autorizado. Inspirado no fluxo de trabalho de editores de scripts, mantendo marca e interface próprias do Insider.
+Interface in-game inspirada no layout do Xeno, com identidade própria do Insider.
+
+**Made by:** @tiktoklucas._.01  
+**Creator:** LucaslcGamer12
 
 ## Recursos
-- Editor Luau visual com abas múltiplas e numeração de linhas.
-- Script Hub com pesquisa, exemplos integrados e abertura de snippets em novas abas.
-- Console com histórico de mensagens e erros.
-- OneClick Runner para enfileirar e executar snippets integrados em sequência.
-- Configurações de tema, tamanho da fonte e atalhos.
-- Janela arrastável, minimizável e alternável com RightShift.
-- Créditos: **Made by @tiktoklucas._.01** — **LucaslcGamer12**.
 
-## Instalação
-1. Abra uma experiência sua no Roblox Studio.
-2. No Explorer, abra **StarterPlayer > StarterPlayerScripts**.
-3. Crie um **LocalScript**.
-4. Copie o conteúdo de `Insider.lua` para ele.
-5. Teste a experiência com **Play**.
+- **Dashboard:** PlaceId, UniverseId, JobId, jogadores, ping e identificação do executor quando disponível.
+- **Executor:** editor Luau, múltiplas abas, criar/fechar abas, Execute, Clear, Save e Open.
+- **Script Hub:** busca dinâmica no catálogo público do ScriptBlox, ordenação por mais recentes/visualizações/curtidas e paginação.
+- **Load to editor:** carrega o código retornado pelo ScriptBlox em uma aba para revisão antes da execução.
+- **Client Manager:** lista os jogadores visíveis na sessão e permite copiar o username quando o executor oferece clipboard.
+- **Settings:** temas, tecla RightShift para ocultar/mostrar a janela e informações de armazenamento.
+- Janela arrastável, minimizável, expansível e fechável.
+- Console de saída com logs e erros.
 
-## Limitação técnica importante
-O editor é uma interface dentro da experiência, não um executor externo. Um LocalScript normal não consegue avaliar livremente qualquer texto Luau digitado, criar scripts de código arbitrário em runtime ou escrever arquivos no computador. Por isso, o botão Execute interpreta apenas os comandos documentados em `help()` e os snippets integrados. As abas e a fila OneClick permanecem na memória durante a sessão.
+## Loadstring
 
-## Comandos disponíveis
-- `help()` — lista os comandos.
-- `print('texto')` — escreve no console.
-- `warn('texto')` — escreve uma mensagem de aviso.
-- `placeid()` — mostra o PlaceId atual.
-- `players()` — lista os jogadores visíveis na sessão.
-- `ping()` — mostra a latência disponível para o cliente.
-- `fps()` — mostra uma estimativa local de FPS.
-- `about()` — mostra os créditos.
-- `clear()` — limpa o console.
+Em um executor que ofereça suporte a HTTP e `loadstring`, use:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/lucaslcloux12-del/Insider-Executor/main/Insider.lua"))()
+```
+
+O script cria a interface no cliente atual. Ele não injeta um processo externo nem substitui o mecanismo do executor que já está aberto.
+
+## ScriptBlox
+
+O Script Hub consulta o endpoint público de busca do ScriptBlox e carrega resultados por páginas. A lista não é uma coleção local de três exemplos: os resultados são consultados dinamicamente conforme a pesquisa e a ordenação.
+
+A disponibilidade depende do próprio ScriptBlox, do endpoint público, dos limites de requisição e das funções HTTP oferecidas pelo executor. Não é possível exibir literalmente todo o catálogo de uma só vez; use a pesquisa e **Load more results** para percorrer os resultados retornados.
+
+## Compatibilidade
+
+O Insider usa a interface padrão do Roblox e detecta algumas funções opcionais do executor:
+- HTTP: `request`, `http_request`, `syn.request` ou `game:HttpGet`.
+- Execução: `loadstring`.
+- Arquivos: `writefile`, `readfile`, `listfiles` e `makefolder`.
+- Clipboard: `setclipboard` ou `toclipboard`.
+
+A disponibilidade e os nomes dessas funções variam entre executores. Portanto, não é possível garantir que cada recurso funcione em absolutamente todos eles.
+
+## Limitações visíveis
+
+- **Attach:** o Insider já está rodando dentro do cliente; o botão identifica o executor quando essa informação está disponível. Não faz injeção.
+- **Kill Roblox:** um script de interface dentro do cliente não tem permissão para encerrar o processo do Roblox. O botão informa essa limitação em vez de simular uma ação.
+- Alguns scripts do ScriptBlox podem não expor o código pela API, estar indisponíveis, exigir chave ou depender de funções específicas de outro executor.
 
 ## Segurança
-- Sem injeção, loaders remotos, APIs privadas de executor ou execução arbitrária de código.
-- Sem leitura de scripts privados de outros jogadores.
-- Use somente em experiências próprias ou em testes autorizados.
 
-## Arquivos
-- `index.html` — painel web do projeto.
-- `Insider.lua` — workbench para LocalScript.
-- `assets/insider-logo.svg` — logotipo vetorial.
+Scripts de terceiros podem conter código malicioso, solicitar permissões inesperadas ou tentar acessar funções privilegiadas do executor. Revise o código carregado no editor antes de clicar em **Execute**. O Insider não verifica nem certifica os scripts publicados por terceiros.
