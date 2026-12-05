@@ -1,5 +1,5 @@
 --[[
-    INSIDER EXECUTOR v4.2
+    INSIDER EXECUTOR v4.3
     Xeno-inspired in-game Luau workbench
     Made by @tiktoklucas._.01
     Creator: LucaslcGamer12
@@ -72,6 +72,84 @@ local function outline(obj, color, transparency)
         Transparency = transparency or 0,
         Thickness = 1,
     })
+end
+
+-- Native UI logo: no downloaded image, file API or custom-asset function required.
+local function drawInsiderMark(parent, position, size)
+    local root = make("Frame", parent, {
+        Position = position,
+        Size = size,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+    })
+    local minSide = math.min(size.X.Offset, size.Y.Offset)
+    local lineSize = math.max(1.1, minSide * 0.045)
+    local gold = Color3.fromRGB(242, 178, 54)
+    local silverTop = Color3.fromRGB(255, 255, 255)
+    local silverBottom = Color3.fromRGB(150, 155, 164)
+
+    local halo = make("Frame", root, {
+        Position = UDim2.new(0.045, 0, 0.385, 0),
+        Size = UDim2.new(0.91, 0, 0.30, 0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Rotation = -19,
+    })
+    round(halo, 100)
+    make("UIStroke", halo, {
+        Color = gold,
+        Thickness = lineSize + 1.1,
+        Transparency = 0.79,
+    })
+
+    local orbit = make("Frame", root, {
+        Position = UDim2.new(0.045, 0, 0.385, 0),
+        Size = UDim2.new(0.91, 0, 0.30, 0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Rotation = -19,
+    })
+    round(orbit, 100)
+    make("UIStroke", orbit, {
+        Color = gold,
+        Thickness = lineSize,
+        Transparency = 0.03,
+    })
+
+    local function metalBar(name, pos, barSize, rotation)
+        local bar = make("Frame", root, {
+            Name = name,
+            Position = pos,
+            Size = barSize,
+            BackgroundColor3 = silverTop,
+            BorderSizePixel = 0,
+            Rotation = rotation,
+        })
+        round(bar, math.max(1, minSide * 0.025))
+        make("UIGradient", bar, {
+            Rotation = 90,
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, silverTop),
+                ColorSequenceKeypoint.new(0.52, Color3.fromRGB(213, 216, 222)),
+                ColorSequenceKeypoint.new(1, silverBottom),
+            }),
+        })
+        return bar
+    end
+
+    metalBar("InsiderI_Top", UDim2.new(0.20, 0, 0.22, 0), UDim2.new(0.60, 0, 0.13, 0), -18)
+    metalBar("InsiderI_Stem", UDim2.new(0.405, 0, 0.30, 0), UDim2.new(0.19, 0, 0.46, 0), 17)
+    metalBar("InsiderI_Bottom", UDim2.new(0.22, 0, 0.65, 0), UDim2.new(0.56, 0, 0.13, 0), -18)
+
+    local starCore = make("Frame", root, {
+        Position = UDim2.new(0.78, 0, 0.19, 0),
+        Size = UDim2.new(0.055, 0, 0.055, 0),
+        BackgroundColor3 = gold,
+        BorderSizePixel = 0,
+        Rotation = 45,
+    })
+    round(starCore, 2)
+    return root
 end
 
 local function addPadding(obj, l, r, t, b)
@@ -179,33 +257,20 @@ local main = make("Frame", gui, {
 round(main, 8)
 outline(main, Color3.fromRGB(74, 74, 76), 0.05)
 
-local brandMark, brandFallback, sideBrandMark, sideBrandFallback
-local reopenIcon, reopenFallback
+local brandMark
 
 local titlebar = make("Frame", main, {
     Size = UDim2.new(1, 0, 0, 29),
     BackgroundColor3 = Color3.fromRGB(12, 12, 13),
     BorderSizePixel = 0,
 })
-brandMark = make("ImageLabel", titlebar, {
-    Position = UDim2.fromOffset(8, 1),
-    Size = UDim2.fromOffset(28, 27),
-    BackgroundTransparency = 1,
-    Image = "",
-    ScaleType = Enum.ScaleType.Fit,
-})
-brandFallback = label(titlebar, "I", 16, COLORS.accent, {
-    Position = UDim2.fromOffset(8, 0),
-    Size = UDim2.fromOffset(28, 29),
-    TextXAlignment = Enum.TextXAlignment.Center,
-    Font = Enum.Font.GothamBlack,
-})
+brandMark = drawInsiderMark(titlebar, UDim2.fromOffset(8, 1), UDim2.fromOffset(28, 27))
 label(titlebar, "INSIDER", 16, COLORS.text, {
     Position = UDim2.fromOffset(39, 0),
     Size = UDim2.fromOffset(102, 29),
     Font = Enum.Font.GothamBlack,
 })
-label(titlebar, "v4.2", 9, COLORS.muted, {
+label(titlebar, "v4.3", 9, COLORS.muted, {
     Position = UDim2.fromOffset(143, 1),
     Size = UDim2.fromOffset(32, 27),
 })
@@ -247,19 +312,7 @@ local sideBrand = make("Frame", sidebar, {
     Size = UDim2.new(1, 0, 0, 80),
     BackgroundTransparency = 1,
 })
-sideBrandMark = make("ImageLabel", sideBrand, {
-    Position = UDim2.fromOffset(15, 16),
-    Size = UDim2.fromOffset(38, 38),
-    BackgroundTransparency = 1,
-    Image = "",
-    ScaleType = Enum.ScaleType.Fit,
-})
-sideBrandFallback = label(sideBrand, "I", 22, COLORS.accent, {
-    Position = UDim2.fromOffset(15, 13),
-    Size = UDim2.fromOffset(38, 44),
-    TextXAlignment = Enum.TextXAlignment.Center,
-    Font = Enum.Font.GothamBlack,
-})
+drawInsiderMark(sideBrand, UDim2.fromOffset(15, 16), UDim2.fromOffset(38, 38))
 label(sideBrand, "Insider", 23, COLORS.text, {
     Position = UDim2.fromOffset(59, 14),
     Size = UDim2.fromOffset(170, 48),
@@ -1008,7 +1061,7 @@ end
 dashboardTile("WEB", "Visit Our Website", "Insider project on GitHub", "Open Website", function()
     openExternal(GITHUB_URL)
 end, 1)
-dashboardTile("4.2", "Version: v4.2", "Xeno-inspired in-game edition", "Copy Loadstring", function()
+dashboardTile("4.2", "Version: v4.3", "Xeno-inspired in-game edition", "Copy Loadstring", function()
     local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
     if type(clip) == "function" and pcall(clip, LOADSTRING_TEXT) then
         notify("Insider loadstring copied.", COLORS.green)
@@ -1363,71 +1416,6 @@ local function httpGet(url)
     local ok, body = pcall(function() return game:HttpGet(url) end)
     if ok and type(body) == "string" then return body end
     return nil, "HTTP request unavailable or blocked"
-end
-
-local function installInsiderLogo()
-    local url = "https://raw.githubusercontent.com/lucaslcloux12-del/Insider-Executor/main/assets/insider-logo.png"
-    local requestFn = getGlobal("request") or getGlobal("http_request")
-    local synTable = getGlobal("syn")
-    if type(requestFn) ~= "function" and type(synTable) == "table" then
-        requestFn = synTable.request
-    end
-
-    local body
-    if type(requestFn) == "function" then
-        local ok, response = pcall(requestFn, {Url = url, Method = "GET"})
-        if ok and type(response) == "table" and type(response.Body) == "string" then
-            body = response.Body
-        end
-    end
-    if not body then
-        local ok, result = pcall(function() return game:HttpGet(url) end)
-        if ok and type(result) == "string" then body = result end
-    end
-    if not body or #body < 500 then
-        log("Logo download unavailable; using the built-in fallback mark.")
-        return
-    end
-
-    local write = getGlobal("writefile")
-    local makeFolder = getGlobal("makefolder")
-    local isFolder = getGlobal("isfolder")
-    local assetFunction = getGlobal("getcustomasset") or getGlobal("getsynasset")
-    if type(write) ~= "function" or type(assetFunction) ~= "function" then
-        log("Custom image APIs unavailable; using the built-in fallback mark.")
-        return
-    end
-
-    pcall(function()
-        if type(makeFolder) == "function" and (type(isFolder) ~= "function" or not isFolder("Insider")) then
-            makeFolder("Insider")
-        end
-    end)
-    local path = "Insider/insider-logo.png"
-    local saved, saveError = pcall(write, path, body)
-    if not saved then
-        log("Could not cache logo: " .. tostring(saveError), "error")
-        return
-    end
-    local ok, asset = pcall(assetFunction, path)
-    if not ok or type(asset) ~= "string" then
-        log("Could not register the custom logo image.", "error")
-        return
-    end
-
-    if brandMark and brandMark.Parent then
-        brandMark.Image = asset
-        brandFallback.Visible = false
-    end
-    if sideBrandMark and sideBrandMark.Parent then
-        sideBrandMark.Image = asset
-        sideBrandFallback.Visible = false
-    end
-    if reopenIcon and reopenIcon.Parent then
-        reopenIcon.Image = asset
-        reopenFallback.Visible = false
-    end
-    log("Insider logo loaded.", "ok")
 end
 
 local function formatCount(value)
@@ -2207,7 +2195,6 @@ local function renderSettingsTab(tabName)
             themeIndex = themeIndex % #THEMES + 1
             COLORS.accent = THEMES[themeIndex].accent
             COLORS.accentSoft = THEMES[themeIndex].soft
-            brandMark.ImageColor3 = Color3.new(1, 1, 1)
             notify("Theme: " .. THEMES[themeIndex].name, COLORS.green)
         end, nil, UDim2.fromOffset(110, 31))
         theme.Position = UDim2.new(1, -128, 0.5, -15)
@@ -2295,21 +2282,7 @@ reopenButton.BackgroundColor3 = Color3.fromRGB(14, 13, 12)
 reopenButton.AnchorPoint = Vector2.new(0, 1)
 reopenButton.Position = UDim2.new(0, 15, 1, -15)
 reopenButton.Visible = false
-reopenIcon = make("ImageLabel", reopenButton, {
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(43, 43),
-    BackgroundTransparency = 1,
-    Image = "",
-    ScaleType = Enum.ScaleType.Fit,
-    ZIndex = reopenButton.ZIndex + 1,
-})
-reopenFallback = label(reopenButton, "I", 24, COLORS.accent, {
-    Size = UDim2.fromScale(1, 1),
-    TextXAlignment = Enum.TextXAlignment.Center,
-    Font = Enum.Font.GothamBlack,
-    ZIndex = reopenButton.ZIndex + 2,
-})
+drawInsiderMark(reopenButton, UDim2.fromOffset(5, 5), UDim2.fromOffset(42, 42))
 
 local normalWindowSize = main.Size
 local normalWindowPosition = main.Position
@@ -2400,12 +2373,11 @@ for id, item in pairs(navButtons) do
     item.button.BackgroundColor3 = id == defaultPage and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
 end
 renderTabs()
-log("Insider Executor v4.2 initialized.", "ok")
+log("Insider Executor v4.3 initialized.", "ok")
 log("Script Hub connects to ScriptBlox public search. Inspect source before running.")
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
     fpsStat.Text = tostring(math.floor(1 / math.max(dt, 0.001)))
 end)
 
-task.spawn(installInsiderLogo)
-notify("Insider Executor v4.2 loaded.", COLORS.green)
+notify("Insider Executor v4.3 loaded.", COLORS.green)
