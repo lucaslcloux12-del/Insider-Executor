@@ -1841,6 +1841,13 @@ for i, tabName in ipairs(settingsTabs) do
 end
 renderSettingsTab("General")
 
+local function getPing()
+    local ok, value = pcall(function()
+        return Stats.Network.ServerStatsItem["Data Ping"]:GetValueString()
+    end)
+    return ok and tostring(value) or "Unavailable"
+end
+
 local function refreshDashboard()
     local info = sessionInfo
     if info then
