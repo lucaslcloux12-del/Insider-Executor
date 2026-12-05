@@ -235,6 +235,8 @@ local outputBox
 local fullConsole
 local outputPanel
 local showPage
+local renderTabs
+local buildQueue
 local currentFPS = 0
 local frameTotal, frameTime = 0, 0
 local minimized = false
@@ -546,7 +548,7 @@ outputBox = create("TextBox", outputPanel, {
     Text = "",
 })
 
-function renderTabs()
+renderTabs = function()
     if not tabStrip then return end
     for _, child in ipairs(tabStrip:GetChildren()) do
         if child ~= addTabButton and not child:IsA("UIListLayout") then child:Destroy() end
@@ -746,7 +748,7 @@ local clearQueueButton = textButton(oneClickPage, "CLEAR QUEUE", function()
 end, true, UDim2.new(0.5, -20, 0, 32))
 clearQueueButton.Position = UDim2.new(0.5, 6, 1, -45)
 
-function buildQueue()
+buildQueue = function()
     for _, child in ipairs(queueList:GetChildren()) do
         if not child:IsA("UIListLayout") then child:Destroy() end
     end
