@@ -1,5 +1,5 @@
 --[[
-    INSIDER EXECUTOR v3.0
+    INSIDER EXECUTOR v4.0
     Xeno-inspired in-game Luau workbench
     Made by @tiktoklucas._.01
     Creator: LucaslcGamer12
@@ -712,7 +712,7 @@ button(editorToolbar, "↗  Attach", function()
 end, nil, UDim2.fromOffset(92, 35))
 
 -- DASHBOARD
-local dashboardScroll = make("ScrollingFrame", dashboardScroll, {
+local dashboardScroll = make("ScrollingFrame", dashboardPage, {
     Size = UDim2.fromScale(1, 1),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
@@ -1719,6 +1719,9 @@ local function settingToggle(parent, key, y)
     round(knob, 10)
     toggle.MouseButton1Click:Connect(function()
         settingState[key] = not settingState[key]
+        if key == "showConsole" and outputFrame then
+            outputFrame.Visible = settingState[key]
+        end
         TweenService:Create(knob, TweenInfo.new(0.14), {
             Position = settingState[key] and UDim2.new(1, -21, 0, 4) or UDim2.fromOffset(4, 4),
         }):Play()
@@ -1736,7 +1739,7 @@ local function renderSettingsTab(tabName)
             openSaved()
         end, nil, UDim2.fromOffset(110, 30))
         workspaceButton.Position = UDim2.new(1, -245, 0.5, -15)
-        local repoButton = button(folders, "Open Autoexec", function()
+        local repoButton = button(folders, "Project Page", function()
             openExternal(GITHUB_URL)
         end, nil, UDim2.fromOffset(105, 30))
         repoButton.Position = UDim2.new(1, -125, 0.5, -15)
@@ -1901,11 +1904,11 @@ for id, item in pairs(navButtons) do
     item.button.BackgroundColor3 = id == defaultPage and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
 end
 renderTabs()
-log("Insider Executor v3.0 initialized.", "ok")
+log("Insider Executor v4.0 initialized.", "ok")
 log("Script Hub connects to ScriptBlox public search. Inspect source before running.")
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
     fpsStat.Text = tostring(math.floor(1 / math.max(dt, 0.001)))
 end)
 
-notify("Insider Executor v3.0 loaded.", COLORS.green)
+notify("Insider Executor v4.0 loaded.", COLORS.green)
