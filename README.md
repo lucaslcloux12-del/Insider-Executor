@@ -59,7 +59,7 @@ O Insider usa APIs padrão de interface do Roblox e detecta funções opcionais 
 - Clipboard: \`setclipboard\` ou \`toclipboard\`.
 - Identificação: \`identifyexecutor\` ou \`getexecutorname\`.
 
-Essas funções variam entre executores. Imagens externas podem não ser renderizadas por todos os ambientes; o Script Hub ainda mostra os dados textuais do resultado quando uma imagem não puder ser carregada.
+Essas funções variam entre executores. As miniaturas tentam carregar pela URL e, quando o executor oferece `writefile` + `getcustomasset`/`getsynasset`, são armazenadas em `Insider/cache` para exibição local. Se essas funções não existirem, a miniatura pode não aparecer, mas os dados textuais permanecem disponíveis.
 
 **Attach** identifica o executor na sessão que já está rodando; não injeta outro processo. **Kill Roblox** não encerra o processo do sistema operacional, pois uma interface dentro do cliente não tem essa permissão. **Always on Top** no nível do desktop é controlado pelo aplicativo executor, não por um ScreenGui.
 
