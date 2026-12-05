@@ -1,4 +1,4 @@
-# INSIDER EXECUTOR v4.4
+# INSIDER EXECUTOR v4.5
 
 Central de scripts in-game inspirada no layout do Xeno, com marca própria Insider.
 
@@ -21,7 +21,7 @@ Central de scripts in-game inspirada no layout do Xeno, com marca própria Insid
 
 ## Logo
 
-O PNG original está em `assets/insider-logo.png` e é aplicado como imagem nos três pontos da interface: topbar, barra lateral e botão flutuante. O script tenta usar a URL direta e, quando o executor oferece `writefile` com `getcustomasset` ou `getsynasset`, baixa o arquivo para o cache local e registra a imagem. A exibição de PNG externo dentro do Roblox depende do suporte do executor a assets locais; sem isso, é necessário publicar o PNG como imagem Roblox e usar seu ID de asset.
+O PNG original está embutido em `Insider.lua` como Base64 e é decodificado localmente. Não há download da imagem durante a execução. O script grava `InsiderLogo.png` com `writefile` e registra o arquivo com `getcustomasset` ou `getsynasset`, aplicando a mesma imagem no topbar, na barra lateral e no botão flutuante. Se uma dessas duas funções não estiver disponível no executor, o Output informa explicitamente qual API está faltando.
 
 ## Loadstring
 
