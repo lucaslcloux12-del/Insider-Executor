@@ -535,6 +535,7 @@ local function syncEditor(animate)
     end
 end
 
+local renderTabs
 local function promptRenameTab(tab)
     if not tab then return end
     local overlay = make("Frame", main, {
@@ -608,7 +609,8 @@ local function promptRenameTab(tab)
 end
 
 local lastTabTitleClick = 0
-local function renderTabs()
+local lastTabTitleClickId = nil
+renderTabs = function()
     for _, child in ipairs(tabStrip:GetChildren()) do
         if child:IsA("Frame") or child:IsA("TextButton") then child:Destroy() end
     end
@@ -635,8 +637,9 @@ local function renderTabs()
         })
         selectBtn.MouseButton1Click:Connect(function()
             local now = os.clock()
-            local isDoubleClick = now - lastTabTitleClick < 0.34
+            local isDoubleClick = lastTabTitleClickId == tab.id and now - lastTabTitleClick < 0.34
             lastTabTitleClick = now
+            lastTabTitleClickId = tab.id
             if isDoubleClick then
                 promptRenameTab(tab)
             else
@@ -2231,6 +2234,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
         else
             openWindow()
         end
+    elseif not processed and input.KeyCode == Enum.KeyCode.F2 then
+        promptRenameTab(getActiveTab())
     end
 end)
 
