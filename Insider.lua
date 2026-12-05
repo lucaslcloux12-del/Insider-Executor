@@ -179,7 +179,7 @@ local main = make("Frame", gui, {
 round(main, 8)
 outline(main, Color3.fromRGB(74, 74, 76), 0.05)
 
-local brandMark, brandFallback
+local brandMark, brandFallback, sideBrandMark, sideBrandFallback
 local reopenIcon, reopenFallback
 
 local titlebar = make("Frame", main, {
@@ -247,13 +247,21 @@ local sideBrand = make("Frame", sidebar, {
     Size = UDim2.new(1, 0, 0, 80),
     BackgroundTransparency = 1,
 })
-label(sideBrand, "◉", 24, COLORS.text, {
-    Position = UDim2.fromOffset(22, 14),
-    Size = UDim2.fromOffset(31, 48),
+sideBrandMark = make("ImageLabel", sideBrand, {
+    Position = UDim2.fromOffset(15, 16),
+    Size = UDim2.fromOffset(38, 38),
+    BackgroundTransparency = 1,
+    Image = "",
+    ScaleType = Enum.ScaleType.Fit,
+})
+sideBrandFallback = label(sideBrand, "I", 22, COLORS.accent, {
+    Position = UDim2.fromOffset(15, 13),
+    Size = UDim2.fromOffset(38, 44),
+    TextXAlignment = Enum.TextXAlignment.Center,
     Font = Enum.Font.GothamBlack,
 })
 label(sideBrand, "Insider", 23, COLORS.text, {
-    Position = UDim2.fromOffset(57, 14),
+    Position = UDim2.fromOffset(59, 14),
     Size = UDim2.fromOffset(170, 48),
     Font = Enum.Font.GothamBlack,
 })
@@ -855,7 +863,7 @@ local function openSaved()
         Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -55, 0, 28),
         Font = Enum.Font.GothamBold, ZIndex = 31,
     })
-    local close = button(popup, "×", function() popup:Destroy() end, "danger", UDim2.fromOffset(28, 27))
+    local close = button(popup, "X", function() popup:Destroy() end, "danger", UDim2.fromOffset(28, 27))
     close.Position = UDim2.new(1, -40, 0, 10); close.ZIndex = 32
     local list = make("ScrollingFrame", popup, {
         Position = UDim2.fromOffset(12, 48), Size = UDim2.new(1, -24, 1, -60),
@@ -891,7 +899,7 @@ local function executeCurrent()
         notify("Este executor não oferece loadstring.", COLORS.red)
         return
     end
-    log("Executing " .. tostring(#source) .. " characters…")
+    log("Executing " .. tostring(#source) .. " characters...")
     local okCompile, fn, compileErr = pcall(compiler, source)
     if not okCompile or type(fn) ~= "function" then
         log("Compile error: " .. tostring(compileErr or fn), "error")
@@ -922,7 +930,7 @@ button(editorToolbar, "Attach", function()
         if ok and result then name = tostring(result) end
     end
     log("Insider já está rodando no cliente atual. Runtime: " .. name, "ok")
-    notify("Client session active • " .. name, COLORS.green)
+    notify("Client session active | " .. name, COLORS.green)
 end, nil, UDim2.fromOffset(92, 35))
 
 -- DASHBOARD
@@ -1104,7 +1112,7 @@ local sessionInfo = label(dashboardScroll, "PlaceId: " .. tostring(game.PlaceId)
     Position = UDim2.fromOffset(23, 704),
     Size = UDim2.new(1, -170, 0, 18),
 })
-local fpsStat = label(dashboardScroll, "FPS: —", 9, COLORS.muted, {
+local fpsStat = label(dashboardScroll, "FPS: --", 9, COLORS.muted, {
     Position = UDim2.new(1, -100, 0, 704),
     Size = UDim2.fromOffset(75, 18),
     TextXAlignment = Enum.TextXAlignment.Right,
@@ -1218,7 +1226,7 @@ local function makeFilterToggle(key, text, y)
     filterControls[key] = false
     check.MouseButton1Click:Connect(function()
         filterControls[key] = not filterControls[key]
-        check.Text = filterControls[key] and "✓" or ""
+        check.Text = ""
         check.TextColor3 = COLORS.accentSoft
         check.BackgroundColor3 = filterControls[key] and Color3.fromRGB(54, 43, 25) or COLORS.bg
     end)
@@ -1234,11 +1242,11 @@ label(filterOverlay, "SCRIPT TYPE", 10, COLORS.muted, {
 })
 local modeValues = {"Any", "Free", "Paid"}
 local modeIndex = 1
-local modeButton = button(filterOverlay, "Any  ▾", nil, nil, UDim2.fromOffset(155, 29))
+local modeButton = button(filterOverlay, "Any ", nil, nil, UDim2.fromOffset(155, 29))
 modeButton.Position = UDim2.new(1, -170, 0, 170); modeButton.ZIndex = 42
 modeButton.MouseButton1Click:Connect(function()
     modeIndex = modeIndex % #modeValues + 1
-    modeButton.Text = modeValues[modeIndex] .. "  ▾"
+    modeButton.Text = modeValues[modeIndex] .. "  "
 end)
 
 label(filterOverlay, "GAME / PLACE ID", 10, COLORS.muted, {
@@ -1267,17 +1275,17 @@ local sortModes = {
 }
 local sortIndex = 1
 local orderValue = "desc"
-local sortFieldButton = button(filterOverlay, "Update date  ▾", nil, nil, UDim2.new(1, -28, 0, 31))
+local sortFieldButton = button(filterOverlay, "Update date ", nil, nil, UDim2.new(1, -28, 0, 31))
 sortFieldButton.Position = UDim2.fromOffset(14, 351); sortFieldButton.ZIndex = 42
 sortFieldButton.MouseButton1Click:Connect(function()
     sortIndex = sortIndex % #sortModes + 1
-    sortFieldButton.Text = sortModes[sortIndex].label .. "  ▾"
+    sortFieldButton.Text = sortModes[sortIndex].label .. "  "
 end)
-local orderButton = button(filterOverlay, "Descending  ▾", nil, nil, UDim2.new(1, -28, 0, 31))
+local orderButton = button(filterOverlay, "Descending ", nil, nil, UDim2.new(1, -28, 0, 31))
 orderButton.Position = UDim2.fromOffset(14, 388); orderButton.ZIndex = 42
 orderButton.MouseButton1Click:Connect(function()
     orderValue = orderValue == "desc" and "asc" or "desc"
-    orderButton.Text = (orderValue == "desc" and "Descending" or "Ascending") .. "  ▾"
+    orderButton.Text = (orderValue == "desc" and "Descending" or "Ascending") .. "  "
 end)
 local resetFilterButton = button(filterOverlay, "Reset all", nil, nil, UDim2.fromOffset(91, 28))
 resetFilterButton.Position = UDim2.new(1, -113, 1, -39); resetFilterButton.ZIndex = 42
@@ -1410,6 +1418,10 @@ local function installInsiderLogo()
     if brandMark and brandMark.Parent then
         brandMark.Image = asset
         brandFallback.Visible = false
+    end
+    if sideBrandMark and sideBrandMark.Parent then
+        sideBrandMark.Image = asset
+        sideBrandFallback.Visible = false
     end
     if reopenIcon and reopenIcon.Parent then
         reopenIcon.Image = asset
@@ -1595,7 +1607,7 @@ end
 
 local function openScriptInTab(item, autoExecute)
     local title = tostring(item.title or item.name or "ScriptBlox Script")
-    notify("Fetching source from ScriptBlox…", COLORS.accent)
+    notify("Fetching source from ScriptBlox...", COLORS.accent)
     task.spawn(function()
         local scriptSource, err = resolveScriptSource(item)
         if type(scriptSource) ~= "string" then
@@ -1662,13 +1674,13 @@ local function addScriptCard(item, index)
     if universal then compactBadge(card, "UNIVERSAL", badgeX, 194, 68, false); badgeX += 73 end
     if item.isPatched == true then compactBadge(card, "PATCHED", badgeX, 194, 54, false) end
 
-    local tags = type(item.tags) == "table" and table.concat(item.tags, " • ") or tostring(item.scriptType or "Script")
+    local tags = type(item.tags) == "table" and table.concat(item.tags, ", ") or tostring(item.scriptType or "Script")
     label(card, tags, 9, COLORS.muted, {
         Position = UDim2.fromOffset(14, 219),
         Size = UDim2.new(1, -28, 0, 25),
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
-    label(card, gameName .. "  •  by " .. ownerName, 9, COLORS.muted, {
+    label(card, gameName .. "  |  by " .. ownerName, 9, COLORS.muted, {
         Position = UDim2.fromOffset(14, 247),
         Size = UDim2.new(1, -28, 0, 19),
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1745,16 +1757,16 @@ local function resetFilterState()
         filterControls[key] = false
     end
     for _, child in ipairs(filterOverlay:GetDescendants()) do
-        if child:IsA("TextButton") and (child.Text == "✓" or child.Text == "") then
+        if child:IsA("TextButton") and (child.Text == "") then
             child.Text = ""
             child.BackgroundColor3 = COLORS.bg
         end
     end
-    modeIndex = 1; modeButton.Text = "Any  ▾"
+    modeIndex = 1; modeButton.Text = "Any "
     ownerFilterInput.Text = ""; gameFilterInput.Text = ""
     sortIndex = 1
-    sortFieldButton.Text = "Update date  ▾"
-    orderValue = "desc"; orderButton.Text = "Descending  ▾"
+    sortFieldButton.Text = "Update date "
+    orderValue = "desc"; orderButton.Text = "Descending "
     searchInput.Text = ""
 end
 
@@ -1790,7 +1802,7 @@ searchScriptBlox = function(append)
         lastQuery = searchInput.Text or ""
         clearHubResults()
     end
-    resultsInfo.Text = "Loading ScriptBlox catalog • page " .. tostring(pageNumber) .. "…"
+    resultsInfo.Text = "Loading ScriptBlox catalog | page " .. tostring(pageNumber) .. "..."
     task.spawn(function()
         local requestUrl = buildHubUrl(lastQuery)
         local body, err = httpGet(requestUrl)
@@ -1825,8 +1837,8 @@ searchScriptBlox = function(append)
                 addScriptCard(item, #currentResults)
             end
         end
-        resultsInfo.Text = tostring(#currentResults) .. " script(s) • Page " .. tostring(pageNumber)
-            .. " of " .. tostring(math.max(totalPages, 1)) .. " • ScriptBlox public catalog"
+        resultsInfo.Text = tostring(#currentResults) .. " script(s) | Page " .. tostring(pageNumber)
+            .. " of " .. tostring(math.max(totalPages, 1)) .. " | ScriptBlox public catalog"
         nextPageButton.Visible = pageNumber < totalPages and #scripts > 0
         if #scripts == 0 and countBefore == 0 then
             resultsInfo.Text = "No scripts found. Try another search or reset filters."
@@ -1861,7 +1873,7 @@ task.delay(1, function()
 end)
 
 -- CLIENT MANAGER
-pageHeader(clientPage, "Client Manager", "Players in the current Roblox server • current game PlaceId is shared by this session")
+pageHeader(clientPage, "Client Manager", "Players in the current Roblox server | current game PlaceId is shared by this session")
 local clientToolbar = make("Frame", clientPage, {
     Position = UDim2.fromOffset(20, 76),
     Size = UDim2.new(1, -40, 0, 61),
@@ -1906,7 +1918,7 @@ local function openHubForPlayer(plr)
     searchInput.Text = ""
     switchPage("ScriptHub")
     setFilterVisible(false)
-    resultsInfo.Text = "Searching ScriptBlox for " .. tostring(plr.DisplayName) .. "'s current game (PlaceId " .. tostring(placeId) .. ")…"
+    resultsInfo.Text = "Searching ScriptBlox for " .. tostring(plr.DisplayName) .. "'s current game (PlaceId " .. tostring(placeId) .. ")..."
     searchScriptBlox(false)
 end
 
@@ -1950,7 +1962,7 @@ local function refreshPlayerList()
             Size = UDim2.fromOffset(20, 20),
             BackgroundColor3 = selectedPlayers[plr.UserId] and COLORS.accent or COLORS.bg,
             BorderSizePixel = 0,
-            Text = selectedPlayers[plr.UserId] and "✓" or "",
+            Text = "",
             TextColor3 = Color3.fromRGB(18, 16, 12),
             Font = Enum.Font.GothamBold,
             TextSize = 12,
