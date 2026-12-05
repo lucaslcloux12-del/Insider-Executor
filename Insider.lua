@@ -9,7 +9,7 @@
     ou em uma experiência na qual você tenha autorização para testar.
 
     Usa somente APIs padrão do Roblox.
-    Não contém loaders remotos, loadstring, APIs de executor,
+    Não contém carregadores remotos, APIs privadas de executor,
     injeção de código ou execução arbitrária de scripts externos.
 ]]
 
