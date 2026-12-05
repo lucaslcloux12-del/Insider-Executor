@@ -155,6 +155,7 @@ local version = textLabel(topbar, "IN-GAME EDITION", 8, COLORS.accent, Enum.Font
     TextXAlignment = Enum.TextXAlignment.Center,
 })
 
+local reopen
 local minimize = textButton(topbar, "—", function()
     main.Visible = false
     reopen.Visible = true
@@ -207,7 +208,6 @@ local content = create("Frame", main, {
     BorderSizePixel = 0,
 })
 
-local reopen
 reopen = textButton(gui, "I", function()
     main.Visible = true
     reopen.Visible = false
