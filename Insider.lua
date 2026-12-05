@@ -1,5 +1,5 @@
 --[[
-    INSIDER EXECUTOR v4.0
+    INSIDER EXECUTOR v4.1
     Xeno-inspired in-game Luau workbench
     Made by @tiktoklucas._.01
     Creator: LucaslcGamer12
@@ -261,6 +261,7 @@ local nav = make("Frame", sidebar, {
 make("UIListLayout", nav, {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder})
 
 local navButtons = {}
+local switchPage
 local pageFrames = {}
 local currentPage = "Executor"
 local function createNav(id, icon, name)
@@ -988,7 +989,7 @@ end
 dashboardTile("▣", "Visit Our Website", "Insider project on GitHub", "Open Website", function()
     openExternal(GITHUB_URL)
 end, 1)
-dashboardTile("⬡", "Version: v4.0", "Xeno-inspired in-game edition", "Copy Loadstring", function()
+dashboardTile("⬡", "Version: v4.1", "Xeno-inspired in-game edition", "Copy Loadstring", function()
     local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
     if type(clip) == "function" and pcall(clip, LOADSTRING_TEXT) then
         notify("Insider loadstring copied.", COLORS.green)
@@ -2300,11 +2301,11 @@ for id, item in pairs(navButtons) do
     item.button.BackgroundColor3 = id == defaultPage and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
 end
 renderTabs()
-log("Insider Executor v4.0 initialized.", "ok")
+log("Insider Executor v4.1 initialized.", "ok")
 log("Script Hub connects to ScriptBlox public search. Inspect source before running.")
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
     fpsStat.Text = tostring(math.floor(1 / math.max(dt, 0.001)))
 end)
 
-notify("Insider Executor v4.0 loaded.", COLORS.green)
+notify("Insider Executor v4.1 loaded.", COLORS.green)
