@@ -365,23 +365,43 @@ end
 local notification
 local function notify(message, color)
     if notification then notification:Destroy() end
-    notification = make("TextLabel", gui, {
+    local current = make("TextLabel", gui, {
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -18, 0, 42),
+        Position = UDim2.new(1, 14, 0, 42),
         Size = UDim2.fromOffset(330, 38),
         BackgroundColor3 = COLORS.panel2,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Text = tostring(message),
         TextColor3 = color or COLORS.text,
+        TextTransparency = 1,
         Font = Enum.Font.GothamSemibold,
         TextSize = 11,
         TextWrapped = true,
         ZIndex = 50,
     })
-    round(notification, 8)
-    outline(notification, COLORS.line)
+    notification = current
+    round(current, 8)
+    outline(current, COLORS.line)
+    TweenService:Create(current, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        Position = UDim2.new(1, -18, 0, 42),
+        BackgroundTransparency = 0,
+        TextTransparency = 0,
+    }):Play()
     task.delay(3.2, function()
-        if notification then notification:Destroy(); notification = nil end
+        if notification ~= current or not current.Parent then return end
+        local tween = TweenService:Create(current, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Position = UDim2.new(1, 14, 0, 42),
+            BackgroundTransparency = 1,
+            TextTransparency = 1,
+        })
+        tween:Play()
+        tween.Completed:Connect(function()
+            if notification == current then
+                current:Destroy()
+                notification = nil
+            end
+        end)
     end)
 end
 
@@ -623,6 +643,10 @@ renderTabs = function()
             LayoutOrder = index,
         })
         round(holder, 8)
+        local holderScale = make("UIScale", holder, {Scale = 0.94})
+        TweenService:Create(holderScale, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Scale = 1,
+        }):Play()
         if tab.id == activeTabId then outline(holder, COLORS.accent, 0) end
 
         local selectBtn = make("TextButton", holder, {
@@ -1248,6 +1272,35 @@ resetFilterButton.Position = UDim2.new(1, -113, 1, -39); resetFilterButton.ZInde
 local applyFilterButton = button(filterOverlay, "Apply filters", nil, "accent", UDim2.fromOffset(112, 28))
 applyFilterButton.Position = UDim2.new(1, -232, 1, -39); applyFilterButton.ZIndex = 42
 
+local filterAnimating = false
+local function setFilterVisible(show)
+    if filterAnimating then return end
+    if show then
+        filterOverlay.Visible = true
+        filterOverlay.Position = UDim2.new(1, -22, 0, 88)
+        filterOverlay.BackgroundTransparency = 1
+        filterAnimating = true
+        local tween = TweenService:Create(filterOverlay, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+            Position = UDim2.new(1, -22, 0, 100),
+            BackgroundTransparency = 0,
+        })
+        tween:Play()
+        tween.Completed:Connect(function() filterAnimating = false end)
+    else
+        if not filterOverlay.Visible then return end
+        filterAnimating = true
+        local tween = TweenService:Create(filterOverlay, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Position = UDim2.new(1, -22, 0, 88),
+            BackgroundTransparency = 1,
+        })
+        tween:Play()
+        tween.Completed:Connect(function()
+            filterOverlay.Visible = false
+            filterAnimating = false
+        end)
+    end
+end
+
 local hubFilters = {
     verified = false, universal = false, patched = false, key = false,
     mode = nil, owner = "", placeId = nil, gameQuery = "",
@@ -1606,7 +1659,7 @@ local function applyFilterState()
     if hubFilters.gameQuery ~= "" and not numericId and searchInput.Text == "" then
         searchInput.Text = hubFilters.gameQuery
     end
-    filterOverlay.Visible = false
+    setFilterVisible(false)
     searchScriptBlox(false)
 end
 
@@ -1711,14 +1764,14 @@ searchScriptBlox = function(append)
 end
 
 searchButton.MouseButton1Click:Connect(function()
-    filterOverlay.Visible = false
+    setFilterVisible(false)
     searchScriptBlox(false)
 end)
 searchInput.FocusLost:Connect(function(enterPressed)
     if enterPressed then searchScriptBlox(false) end
 end)
 filterButton.MouseButton1Click:Connect(function()
-    filterOverlay.Visible = not filterOverlay.Visible
+    setFilterVisible(not filterOverlay.Visible)
 end)
 applyFilterButton.MouseButton1Click:Connect(applyFilterState)
 resetFilterButton.MouseButton1Click:Connect(function()
@@ -1779,7 +1832,7 @@ local function openHubForPlayer(plr)
     ownerFilterInput.Text = ""
     searchInput.Text = ""
     switchPage("ScriptHub")
-    filterOverlay.Visible = false
+    setFilterVisible(false)
     resultsInfo.Text = "Searching ScriptBlox for " .. tostring(plr.DisplayName) .. "'s current game (PlaceId " .. tostring(placeId) .. ")…"
     searchScriptBlox(false)
 end
