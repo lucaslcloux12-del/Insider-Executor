@@ -897,6 +897,19 @@ local fpsStat = label(dashboardScroll, "FPS: —", 9, COLORS.muted, {
 })
 
 -- SCRIPTBLOX HUB
+local settingState = {
+    restoreLastPage = true,
+    scriptBloxIntegration = true,
+    showConsole = true,
+    compactMode = false,
+    rightShiftToggle = true,
+    draggableWindow = true,
+    alwaysOnTop = false,
+    sound = false,
+    sidebarClientCount = true,
+    debugConsole = false,
+}
+
 local hubHeader = label(hubPage, "Script Hub", 18, COLORS.text, {
     Position = UDim2.fromOffset(22, 12), Size = UDim2.fromOffset(180, 28),
     Font = Enum.Font.GothamBold,
@@ -1072,6 +1085,9 @@ local function escapeParam(value)
 end
 
 local function httpGet(url)
+    if settingState.scriptBloxIntegration == false then
+        return nil, "ScriptBlox integration is disabled in Settings"
+    end
     local requestFn = getGlobal("request") or getGlobal("http_request")
     local synTable = getGlobal("syn")
     if type(requestFn) ~= "function" and type(synTable) == "table" then
@@ -1518,6 +1534,11 @@ local function updateSelectedCount()
     selectedCountLabel.Text = tostring(count) .. " of " .. tostring(#Players:GetPlayers()) .. " selected"
 end
 
+local currentExperienceName = "Current experience"
+pcall(function()
+    currentExperienceName = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name
+end)
+
 local function refreshPlayerList()
     for _, child in ipairs(playerList:GetChildren()) do
         if child:IsA("Frame") then child:Destroy() end
@@ -1571,7 +1592,7 @@ local function refreshPlayerList()
             ScaleType = Enum.ScaleType.Crop,
         })
         round(gameThumb, 6)
-        label(row, "Current experience", 9, COLORS.muted, {
+        label(row, currentExperienceName, 9, COLORS.muted, {
             Position = UDim2.new(1, -337, 0, 12),
             Size = UDim2.fromOffset(125, 18),
             TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1646,18 +1667,6 @@ settingsBodyLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(funct
     settingsBody.CanvasSize = UDim2.fromOffset(0, settingsBodyLayout.AbsoluteContentSize.Y + 15)
 end)
 
-local settingState = {
-    restoreLastPage = true,
-    scriptBloxIntegration = true,
-    showConsole = true,
-    compactMode = false,
-    rightShiftToggle = true,
-    draggableWindow = true,
-    alwaysOnTop = false,
-    sound = false,
-    sidebarClientCount = true,
-    debugConsole = false,
-}
 local defaultPage = "Dashboard"
 
 local function clearSettingsBody()
@@ -1721,6 +1730,10 @@ local function settingToggle(parent, key, y)
         settingState[key] = not settingState[key]
         if key == "showConsole" and outputFrame then
             outputFrame.Visible = settingState[key]
+        elseif key == "compactMode" and resultsGrid then
+            resultsGrid.CellSize = settingState[key]
+                and UDim2.new(0.5, -8, 0, 320)
+                or UDim2.new(0.5, -8, 0, 365)
         end
         TweenService:Create(knob, TweenInfo.new(0.14), {
             Position = settingState[key] and UDim2.new(1, -21, 0, 4) or UDim2.fromOffset(4, 4),
@@ -1810,15 +1823,19 @@ local function renderSettingsTab(tabName)
         settingToggle(draggable, "draggableWindow", 41)
         local hotkey = settingCard("RightShift Toggle", "Show or hide Insider using the RightShift key.", 82, 3)
         settingToggle(hotkey, "rightShiftToggle", 41)
-        local top = settingCard("Always on Top", "A Roblox ScreenGui cannot stay above other desktop applications.", 82, 4)
-        settingToggle(top, "alwaysOnTop", 41)
+        settingCard("Always on Top", "Desktop-level always-on-top is controlled by the executor window, not by an in-game ScreenGui.", 82, 4)
     end
 end
 
 local settingsTabButtons = {}
 for i, tabName in ipairs(settingsTabs) do
-    local b = button(settingsTabBar, tabName, function() renderSettingsTab(tabName) end,
-        tabName == activeSettingsTab and "accent" or nil, UDim2.fromOffset(94, 32))
+    local b = button(settingsTabBar, tabName, function()
+        renderSettingsTab(tabName)
+        for name, tabButton in pairs(settingsTabButtons) do
+            tabButton.BackgroundColor3 = name == tabName and COLORS.accent or COLORS.panel2
+            tabButton.TextColor3 = name == tabName and Color3.fromRGB(18, 16, 10) or COLORS.text
+        end
+    end, tabName == activeSettingsTab and "accent" or nil, UDim2.fromOffset(94, 32))
     b.Position = UDim2.fromOffset(10 + ((i - 1) * 101), 10)
     settingsTabButtons[tabName] = b
 end
@@ -1898,6 +1915,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- Initial page + editor
+currentPage = defaultPage
 for id, p in pairs(pageFrames) do p.Visible = id == defaultPage end
 for id, item in pairs(navButtons) do
     item.bar.Visible = id == defaultPage
