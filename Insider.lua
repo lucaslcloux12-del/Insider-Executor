@@ -1146,6 +1146,59 @@ local function resolveScriptSource(item)
     return nil, "ScriptBlox returned an empty source"
 end
 
+local function loadScriptThumbnail(imageObject, item)
+    local rawImage = item.image
+        or (type(item.game) == "table" and item.game.imageUrl)
+        or ""
+    local url = imageUrl(rawImage)
+    if url == "" then return end
+
+    -- Try the remote URL first; use executor custom assets as a fallback.
+    pcall(function() imageObject.Image = url end)
+
+    task.spawn(function()
+        local write = getGlobal("writefile")
+        local customAsset = getGlobal("getcustomasset") or getGlobal("getsynasset")
+        if type(write) ~= "function" or type(customAsset) ~= "function" then return end
+
+        local folder = "Insider"
+        local cacheFolder = "Insider/cache"
+        pcall(function()
+            local makefolder = getGlobal("makefolder")
+            local isfolder = getGlobal("isfolder")
+            if type(makefolder) == "function" then
+                if type(isfolder) ~= "function" or not isfolder(folder) then makefolder(folder) end
+                if type(isfolder) ~= "function" or not isfolder(cacheFolder) then makefolder(cacheFolder) end
+            end
+        end)
+
+        local id = tostring(item._id or item.slug or item.id or "script")
+        id = id:gsub("[^%w%-_]", "_")
+        local ext = url:match("%.([%w]+)[%?]?.*$") or "jpg"
+        ext = string.lower(ext)
+        if ext ~= "png" and ext ~= "jpg" and ext ~= "jpeg" then ext = "jpg" end
+        local path = cacheFolder .. "/" .. id .. "." .. ext
+        local isfile = getGlobal("isfile")
+        local fileExists = false
+        if type(isfile) == "function" then
+            local ok, exists = pcall(isfile, path)
+            fileExists = ok and exists == true
+        end
+
+        if not fileExists then
+            local body, err = httpGet(url)
+            if not body or #body == 0 then return end
+            local saved = pcall(write, path, body)
+            if not saved then return end
+        end
+
+        local ok, asset = pcall(customAsset, path)
+        if ok and type(asset) == "string" and imageObject.Parent then
+            pcall(function() imageObject.Image = asset end)
+        end
+    end)
+end
+
 local function formatDate(value)
     if type(value) ~= "string" or value == "" then return "Date unavailable" end
     return value:sub(1, 10)
@@ -1264,6 +1317,7 @@ local function addScriptCard(item, index)
         ScaleType = Enum.ScaleType.Crop,
     })
     round(image, 6)
+    loadScriptThumbnail(image, item)
     label(card, title, 13, COLORS.text, {
         Position = UDim2.fromOffset(14, 151),
         Size = UDim2.new(1, -28, 0, 39),
