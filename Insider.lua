@@ -1,5 +1,5 @@
 --[[
-    INSIDER EXECUTOR v4.1
+    INSIDER EXECUTOR v4.2
     Xeno-inspired in-game Luau workbench
     Made by @tiktoklucas._.01
     Creator: LucaslcGamer12
@@ -179,23 +179,34 @@ local main = make("Frame", gui, {
 round(main, 8)
 outline(main, Color3.fromRGB(74, 74, 76), 0.05)
 
+local brandMark, brandFallback
+local reopenIcon, reopenFallback
+
 local titlebar = make("Frame", main, {
     Size = UDim2.new(1, 0, 0, 29),
     BackgroundColor3 = Color3.fromRGB(12, 12, 13),
     BorderSizePixel = 0,
 })
-local brandMark = label(titlebar, "◉", 17, COLORS.accent, {
-    Position = UDim2.fromOffset(12, 0),
-    Size = UDim2.fromOffset(24, 29),
+local brandMark = make("ImageLabel", titlebar, {
+    Position = UDim2.fromOffset(8, 1),
+    Size = UDim2.fromOffset(28, 27),
+    BackgroundTransparency = 1,
+    Image = "",
+    ScaleType = Enum.ScaleType.Fit,
+})
+brandFallback = label(titlebar, "I", 16, COLORS.accent, {
+    Position = UDim2.fromOffset(8, 0),
+    Size = UDim2.fromOffset(28, 29),
+    TextXAlignment = Enum.TextXAlignment.Center,
     Font = Enum.Font.GothamBlack,
 })
 label(titlebar, "INSIDER", 16, COLORS.text, {
-    Position = UDim2.fromOffset(38, 0),
-    Size = UDim2.fromOffset(105, 29),
+    Position = UDim2.fromOffset(39, 0),
+    Size = UDim2.fromOffset(102, 29),
     Font = Enum.Font.GothamBlack,
 })
-label(titlebar, "v3.0", 9, COLORS.muted, {
-    Position = UDim2.fromOffset(142, 1),
+label(titlebar, "v4.2", 9, COLORS.muted, {
+    Position = UDim2.fromOffset(143, 1),
     Size = UDim2.fromOffset(32, 27),
 })
 local titleActions = make("Frame", titlebar, {
@@ -209,9 +220,9 @@ make("UIListLayout", titleActions, {
     HorizontalAlignment = Enum.HorizontalAlignment.Right,
     Padding = UDim.new(0, 4),
 })
-local minimizedButton = button(titleActions, "—", nil, nil, UDim2.fromOffset(30, 24))
-local expandButton = button(titleActions, "□", nil, nil, UDim2.fromOffset(30, 24))
-local closeButton = button(titleActions, "×", nil, "danger", UDim2.fromOffset(30, 24))
+local minimizedButton = button(titleActions, "MIN", nil, nil, UDim2.fromOffset(38, 24))
+local expandButton = button(titleActions, "MAX", nil, nil, UDim2.fromOffset(40, 24))
+local closeButton = button(titleActions, "X", nil, "danger", UDim2.fromOffset(26, 24))
 
 local body = make("Frame", main, {
     Position = UDim2.fromOffset(0, 29),
@@ -294,11 +305,11 @@ local function createNav(id, icon, name)
     end)
 end
 
-createNav("Dashboard", "▦", "Dashboard")
-createNav("Executor", "‹ ›", "Executor")
-createNav("ScriptHub", "▣", "Scripthub")
-createNav("ClientManager", "♙", "Client Manager")
-createNav("Settings", "⚙", "Settings")
+createNav("Dashboard", "DB", "Dashboard")
+createNav("Executor", "EX", "Executor")
+createNav("ScriptHub", "SH", "Scripthub")
+createNav("ClientManager", "CM", "Client Manager")
+createNav("Settings", "ST", "Settings")
 
 local sideFooter = make("Frame", sidebar, {
     AnchorPoint = Vector2.new(0, 1),
@@ -312,7 +323,7 @@ make("Frame", sideFooter, {
     BackgroundColor3 = COLORS.line,
     BorderSizePixel = 0,
 })
-label(sideFooter, "●", 10, COLORS.green, {
+label(sideFooter, "ONLINE", 8, COLORS.green, {
     Position = UDim2.fromOffset(22, 10),
     Size = UDim2.fromOffset(14, 28),
 })
@@ -679,7 +690,7 @@ renderTabs = function()
             Size = UDim2.fromOffset(22, 24),
             BackgroundColor3 = Color3.fromRGB(44, 44, 45),
             BorderSizePixel = 0,
-            Text = "✎",
+            Text = "RENAME",
             TextColor3 = COLORS.muted,
             Font = Enum.Font.Gotham,
             TextSize = 12,
@@ -706,7 +717,7 @@ renderTabs = function()
             Size = UDim2.fromOffset(21, 24),
             BackgroundColor3 = Color3.fromRGB(44, 44, 45),
             BorderSizePixel = 0,
-            Text = "×",
+            Text = "x",
             TextColor3 = COLORS.muted,
             Font = Enum.Font.GothamBold,
             TextSize = 13,
@@ -892,18 +903,18 @@ local function executeCurrent()
     else log("Runtime error: " .. tostring(runErr), "error"); notify("Erro durante a execução.", COLORS.red) end
 end
 
-button(editorToolbar, "▷  Execute", executeCurrent, "accent", UDim2.fromOffset(110, 35))
-button(editorToolbar, "▤  Clear", function()
+button(editorToolbar, "Execute", executeCurrent, "accent", UDim2.fromOffset(110, 35))
+button(editorToolbar, "Clear", function()
     codeBox.Text = ""
     log("Editor cleared.")
 end, nil, UDim2.fromOffset(90, 35))
-button(editorToolbar, "⏻  Kill Roblox", function()
+button(editorToolbar, "Kill Roblox", function()
     log("O encerramento do processo Roblox não é permitido por um LocalScript.", "error")
     notify("Kill Roblox não está disponível dentro do cliente.", COLORS.red)
 end, nil, UDim2.fromOffset(126, 35))
-button(editorToolbar, "▣  Save", saveCurrent, nil, UDim2.fromOffset(86, 35))
-button(editorToolbar, "▱  Open", openSaved, nil, UDim2.fromOffset(86, 35))
-button(editorToolbar, "↗  Attach", function()
+button(editorToolbar, "Save", saveCurrent, nil, UDim2.fromOffset(86, 35))
+button(editorToolbar, "Open", openSaved, nil, UDim2.fromOffset(86, 35))
+button(editorToolbar, "Attach", function()
     local identify = getGlobal("identifyexecutor") or getGlobal("getexecutorname")
     local name = "Executor desconhecido"
     if type(identify) == "function" then
@@ -982,14 +993,14 @@ local function dashboardTile(icon, title, subtitle, actionText, callback, order)
         TextXAlignment = Enum.TextXAlignment.Center,
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
-    local action = button(tile, "↗  " .. actionText, callback, nil, UDim2.new(0.78, 0, 0, 37))
+    local action = button(tile, actionText, callback, nil, UDim2.new(0.78, 0, 0, 37))
     action.AnchorPoint = Vector2.new(0.5, 1)
     action.Position = UDim2.new(0.5, 0, 1, -5)
 end
-dashboardTile("▣", "Visit Our Website", "Insider project on GitHub", "Open Website", function()
+dashboardTile("WEB", "Visit Our Website", "Insider project on GitHub", "Open Website", function()
     openExternal(GITHUB_URL)
 end, 1)
-dashboardTile("⬡", "Version: v4.1", "Xeno-inspired in-game edition", "Copy Loadstring", function()
+dashboardTile("4.2", "Version: v4.2", "Xeno-inspired in-game edition", "Copy Loadstring", function()
     local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
     if type(clip) == "function" and pcall(clip, LOADSTRING_TEXT) then
         notify("Insider loadstring copied.", COLORS.green)
@@ -997,7 +1008,7 @@ dashboardTile("⬡", "Version: v4.1", "Xeno-inspired in-game edition", "Copy Loa
         notify("Clipboard API unavailable. Loadstring is in README.", COLORS.muted)
     end
 end, 2)
-dashboardTile("♧", "Join Our Community", "Feedback, updates and issues", "Open GitHub", function()
+dashboardTile("COMMUNITY", "Join Our Community", "Feedback, updates and issues", "Open GitHub", function()
     openExternal(GITHUB_URL .. "/issues")
 end, 3)
 
@@ -1008,7 +1019,7 @@ local updatesCard = make("Frame", dashboardScroll, {
     BorderSizePixel = 0,
 })
 round(updatesCard, 8); outline(updatesCard, COLORS.line, 0.1)
-label(updatesCard, "↗", 22, COLORS.text, {
+label(updatesCard, "LATEST UPDATES", 10, COLORS.accent, {
     Position = UDim2.new(0.5, -20, 0, 10),
     Size = UDim2.fromOffset(40, 28),
     TextXAlignment = Enum.TextXAlignment.Center,
@@ -1064,7 +1075,7 @@ local creditsCard = make("Frame", dashboardScroll, {
     BorderSizePixel = 0,
 })
 round(creditsCard, 8); outline(creditsCard, COLORS.line, 0.1)
-label(creditsCard, "♙", 22, COLORS.text, {
+label(creditsCard, "CREDITS", 10, COLORS.accent, {
     Position = UDim2.new(0.5, -20, 0, 8),
     Size = UDim2.fromOffset(40, 29),
     TextXAlignment = Enum.TextXAlignment.Center,
@@ -1080,12 +1091,12 @@ label(creditsCard, "Thanks for using Insider", 10, COLORS.muted, {
     Size = UDim2.new(1, -24, 0, 19),
     TextXAlignment = Enum.TextXAlignment.Center,
 })
-label(creditsCard, "♛   LucaslcGamer12  —  Creator & Developer", 11, COLORS.text, {
+label(creditsCard, "LucaslcGamer12  |  Creator & Developer", 11, COLORS.text, {
     Position = UDim2.fromOffset(17, 88),
     Size = UDim2.new(1, -34, 0, 27),
     Font = Enum.Font.GothamSemibold,
 })
-label(creditsCard, "✦   @tiktoklucas._.01  —  Made by", 11, COLORS.muted, {
+label(creditsCard, "@tiktoklucas._.01  |  Made by", 11, COLORS.muted, {
     Position = UDim2.fromOffset(17, 117),
     Size = UDim2.new(1, -34, 0, 25),
 })
@@ -1137,10 +1148,10 @@ label(searchBar, "POWERED BY SCRIPTBLOX", 8, COLORS.dim, {
     TextXAlignment = Enum.TextXAlignment.Right,
     Font = Enum.Font.GothamBold,
 })
-local filterButton = button(searchBar, "☷  Filter", nil, nil, UDim2.fromOffset(91, 39))
+local filterButton = button(searchBar, "Filter", nil, nil, UDim2.fromOffset(91, 39))
 filterButton.AnchorPoint = Vector2.new(1, 0.5)
 filterButton.Position = UDim2.new(1, -109, 0.5, 0)
-local searchButton = button(searchBar, "⌕  Search", nil, "accent", UDim2.fromOffset(104, 39))
+local searchButton = button(searchBar, "Search", nil, "accent", UDim2.fromOffset(104, 39))
 searchButton.AnchorPoint = Vector2.new(1, 0.5)
 searchButton.Position = UDim2.new(1, -3, 0.5, 0)
 
@@ -1344,6 +1355,67 @@ local function httpGet(url)
     local ok, body = pcall(function() return game:HttpGet(url) end)
     if ok and type(body) == "string" then return body end
     return nil, "HTTP request unavailable or blocked"
+end
+
+local function installInsiderLogo()
+    local url = "https://raw.githubusercontent.com/lucaslcloux12-del/Insider-Executor/main/assets/insider-logo.png"
+    local requestFn = getGlobal("request") or getGlobal("http_request")
+    local synTable = getGlobal("syn")
+    if type(requestFn) ~= "function" and type(synTable) == "table" then
+        requestFn = synTable.request
+    end
+
+    local body
+    if type(requestFn) == "function" then
+        local ok, response = pcall(requestFn, {Url = url, Method = "GET"})
+        if ok and type(response) == "table" and type(response.Body) == "string" then
+            body = response.Body
+        end
+    end
+    if not body then
+        local ok, result = pcall(function() return game:HttpGet(url) end)
+        if ok and type(result) == "string" then body = result end
+    end
+    if not body or #body < 500 then
+        log("Logo download unavailable; using the built-in fallback mark.")
+        return
+    end
+
+    local write = getGlobal("writefile")
+    local makeFolder = getGlobal("makefolder")
+    local isFolder = getGlobal("isfolder")
+    local assetFunction = getGlobal("getcustomasset") or getGlobal("getsynasset")
+    if type(write) ~= "function" or type(assetFunction) ~= "function" then
+        log("Custom image APIs unavailable; using the built-in fallback mark.")
+        return
+    end
+
+    pcall(function()
+        if type(makeFolder) == "function" and (type(isFolder) ~= "function" or not isFolder("Insider")) then
+            makeFolder("Insider")
+        end
+    end)
+    local path = "Insider/insider-logo.png"
+    local saved, saveError = pcall(write, path, body)
+    if not saved then
+        log("Could not cache logo: " .. tostring(saveError), "error")
+        return
+    end
+    local ok, asset = pcall(assetFunction, path)
+    if not ok or type(asset) ~= "string" then
+        log("Could not register the custom logo image.", "error")
+        return
+    end
+
+    if brandMark and brandMark.Parent then
+        brandMark.Image = asset
+        brandFallback.Visible = false
+    end
+    if reopenIcon and reopenIcon.Parent then
+        reopenIcon.Image = asset
+        reopenFallback.Visible = false
+    end
+    log("Insider logo loaded.", "ok")
 end
 
 local function formatCount(value)
@@ -1585,8 +1657,8 @@ local function addScriptCard(item, index)
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
     local badgeX = 14
-    if isVerified then compactBadge(card, "✓ VERIFIED", badgeX, 194, 65, true); badgeX += 70 end
-    if isKey then compactBadge(card, "⚿ KEY", badgeX, 194, 43, false); badgeX += 48 end
+    if isVerified then compactBadge(card, "VERIFIED", badgeX, 194, 65, true); badgeX += 70 end
+    if isKey then compactBadge(card, "KEY", badgeX, 194, 43, false); badgeX += 48 end
     if universal then compactBadge(card, "UNIVERSAL", badgeX, 194, 68, false); badgeX += 73 end
     if item.isPatched == true then compactBadge(card, "PATCHED", badgeX, 194, 54, false) end
 
@@ -1601,7 +1673,7 @@ local function addScriptCard(item, index)
         Size = UDim2.new(1, -28, 0, 19),
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
-    label(card, "◉  " .. viewCount .. "     ☆  " .. likeCount .. "     ↓  " .. tostring(item.scriptType or "free"), 9, COLORS.muted, {
+    label(card, "Views: " .. viewCount .. "  |  Likes: " .. likeCount .. "  |  " .. tostring(item.scriptType or "free"), 9, COLORS.muted, {
         Position = UDim2.fromOffset(14, 272),
         Size = UDim2.new(1, -28, 0, 20),
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1616,7 +1688,7 @@ local function addScriptCard(item, index)
         Position = UDim2.fromOffset(14, 304),
         Size = UDim2.fromOffset(83, 27),
     })
-    local copyButton = button(card, "▢", function()
+    local copyButton = button(card, "COPY", function()
         task.spawn(function()
             local scriptSource, err = resolveScriptSource(item)
             if not scriptSource then
@@ -1914,18 +1986,18 @@ local function refreshPlayerList()
             Size = UDim2.fromOffset(125, 19),
             Font = Enum.Font.Code,
         })
-        local searchForGame = button(row, "⌕", function()
+        local searchForGame = button(row, "Search", function()
             openHubForPlayer(plr)
         end, nil, UDim2.fromOffset(32, 32))
         searchForGame.Position = UDim2.new(1, -199, 0.5, -16)
         searchForGame.TextSize = 18
-        local placeLabel = label(row, "#  PID: " .. tostring(game.PlaceId), 10, COLORS.text, {
+        local placeLabel = label(row, "PLACE ID: " .. tostring(game.PlaceId), 10, COLORS.text, {
             Position = UDim2.new(1, -162, 0, 0),
             Size = UDim2.fromOffset(105, 73),
             Font = Enum.Font.Code,
             TextXAlignment = Enum.TextXAlignment.Center,
         })
-        local status = label(row, "✓ IN SESSION", 9, Color3.fromRGB(255, 255, 255), {
+        local status = label(row, "IN SESSION", 9, Color3.fromRGB(255, 255, 255), {
             Position = UDim2.new(1, -55, 0, 0),
             Size = UDim2.fromOffset(49, 73),
             TextXAlignment = Enum.TextXAlignment.Center,
@@ -2123,7 +2195,7 @@ local function renderSettingsTab(tabName)
             themeIndex = themeIndex % #THEMES + 1
             COLORS.accent = THEMES[themeIndex].accent
             COLORS.accentSoft = THEMES[themeIndex].soft
-            brandMark.TextColor3 = COLORS.accent
+            brandMark.ImageColor3 = Color3.new(1, 1, 1)
             notify("Theme: " .. THEMES[themeIndex].name, COLORS.green)
         end, nil, UDim2.fromOffset(110, 31))
         theme.Position = UDim2.new(1, -128, 0.5, -15)
@@ -2204,13 +2276,28 @@ end)
 local reopenButton
 local minimizeWindow
 local openWindow
-reopenButton = button(gui, "I", function()
+reopenButton = button(gui, "", function()
     if openWindow then openWindow() end
-end, "accent", UDim2.fromOffset(48, 45))
+end, nil, UDim2.fromOffset(52, 52))
+reopenButton.BackgroundColor3 = Color3.fromRGB(14, 13, 12)
 reopenButton.AnchorPoint = Vector2.new(0, 1)
 reopenButton.Position = UDim2.new(0, 15, 1, -15)
 reopenButton.Visible = false
-reopenButton.TextSize = 19
+reopenIcon = make("ImageLabel", reopenButton, {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(43, 43),
+    BackgroundTransparency = 1,
+    Image = "",
+    ScaleType = Enum.ScaleType.Fit,
+    ZIndex = reopenButton.ZIndex + 1,
+})
+reopenFallback = label(reopenButton, "I", 24, COLORS.accent, {
+    Size = UDim2.fromScale(1, 1),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    Font = Enum.Font.GothamBlack,
+    ZIndex = reopenButton.ZIndex + 2,
+})
 
 local normalWindowSize = main.Size
 local normalWindowPosition = main.Position
@@ -2301,11 +2388,12 @@ for id, item in pairs(navButtons) do
     item.button.BackgroundColor3 = id == defaultPage and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
 end
 renderTabs()
-log("Insider Executor v4.1 initialized.", "ok")
+log("Insider Executor v4.2 initialized.", "ok")
 log("Script Hub connects to ScriptBlox public search. Inspect source before running.")
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
     fpsStat.Text = tostring(math.floor(1 / math.max(dt, 0.001)))
 end)
 
-notify("Insider Executor v4.1 loaded.", COLORS.green)
+task.spawn(installInsiderLogo)
+notify("Insider Executor v4.2 loaded.", COLORS.green)
