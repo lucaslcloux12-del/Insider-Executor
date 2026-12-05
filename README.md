@@ -1,4 +1,4 @@
-# INSIDER EXECUTOR v4.2
+# INSIDER EXECUTOR v4.3
 
 Central de scripts in-game inspirada no layout do Xeno, com marca própria Insider.
 
@@ -74,3 +74,8 @@ Essas funções variam entre executores. As miniaturas tentam carregar pela URL 
 ## Segurança
 
 Scripts do catálogo são enviados por terceiros. Revise o código antes de executar. Scripts podem depender de APIs específicas do executor ou deixar de funcionar quando o jogo/serviço muda. A disponibilidade e os limites da API do ScriptBlox são controlados pelo próprio serviço.
+
+
+## Renderização da marca
+
+O símbolo Insider em prata e dourado é desenhado diretamente com elementos nativos da interface Roblox, no topbar, na barra lateral e no botão flutuante. A renderização não depende de download, `writefile`, `getcustomasset` ou `getsynasset`, então o desenho aparece mesmo em executores sem suporte a assets locais. O PNG de referência também está em `assets/insider-logo.png`.
