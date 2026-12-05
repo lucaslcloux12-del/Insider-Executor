@@ -712,123 +712,347 @@ button(editorToolbar, "↗  Attach", function()
 end, nil, UDim2.fromOffset(92, 35))
 
 -- DASHBOARD
-pageHeader(dashboardPage, "Dashboard", "Insider overview • client session information")
-local dashboardStats = make("Frame", dashboardPage, {
-    Position = UDim2.fromOffset(22, 88),
-    Size = UDim2.new(1, -44, 0, 116),
-    BackgroundTransparency = 1,
-})
-make("UIGridLayout", dashboardStats, {
-    CellSize = UDim2.new(0.32, 0, 1, 0),
-    CellPadding = UDim2.new(0, 12, 0, 0),
-})
-local function statCard(title, value)
-    local card = make("Frame", dashboardStats, {BackgroundColor3 = COLORS.panel, BorderSizePixel = 0})
-    round(card, 8); outline(card, COLORS.line, 0.2)
-    label(card, title, 10, COLORS.muted, {Position = UDim2.fromOffset(13, 12), Size = UDim2.new(1, -26, 0, 22)})
-    local v = label(card, value, 22, COLORS.text, {
-        Position = UDim2.fromOffset(13, 39), Size = UDim2.new(1, -26, 0, 42),
-        Font = Enum.Font.GothamBold,
-    })
-    return v
+local function openExternal(url)
+    local fn = getGlobal("openbrowser") or getGlobal("open_url") or getGlobal("openurl")
+    if type(fn) == "function" then
+        local ok = pcall(fn, url)
+        if ok then return true end
+    end
+    local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
+    if type(clip) == "function" then
+        local ok = pcall(clip, url)
+        if ok then notify("Link copied to clipboard.", COLORS.green); return true end
+    end
+    notify(url, COLORS.muted)
+    return false
 end
-local placeStat = statCard("PLACE ID", tostring(game.PlaceId))
-local playersStat = statCard("PLAYERS", tostring(#Players:GetPlayers()))
-local fpsStat = statCard("FPS", "—")
-local infoPanel = make("Frame", dashboardPage, {
-    Position = UDim2.fromOffset(22, 220),
+
+local GITHUB_URL = "https://github.com/lucaslcloux12-del/Insider-Executor"
+local RAW_URL = "https://raw.githubusercontent.com/lucaslcloux12-del/Insider-Executor/main/Insider.lua"
+local LOADSTRING_TEXT = 'loadstring(game:HttpGet("' .. RAW_URL .. '"))()'
+
+local dashTop = make("Frame", dashboardPage, {
+    Position = UDim2.fromOffset(22, 20),
     Size = UDim2.new(1, -44, 0, 170),
-    BackgroundColor3 = COLORS.panel,
+    BackgroundColor3 = Color3.fromRGB(27, 27, 28),
     BorderSizePixel = 0,
 })
-round(infoPanel, 8); outline(infoPanel, COLORS.line, 0.2)
-label(infoPanel, "SESSION INFORMATION", 11, COLORS.text, {
-    Position = UDim2.fromOffset(15, 10), Size = UDim2.new(1, -30, 0, 25),
-    Font = Enum.Font.GothamBold,
-})
-local sessionInfo = label(infoPanel, "", 11, COLORS.muted, {
-    Position = UDim2.fromOffset(15, 42), Size = UDim2.new(1, -30, 1, -50),
-    TextYAlignment = Enum.TextYAlignment.Top,
-})
-local function getPing()
-    local ok, value = pcall(function()
-        return Stats.Network.ServerStatsItem["Data Ping"]:GetValueString()
-    end)
-    return ok and tostring(value) or "Unavailable"
-end
-local function refreshDashboard()
-    placeStat.Text = tostring(game.PlaceId)
-    playersStat.Text = tostring(#Players:GetPlayers())
-    local identify = getGlobal("identifyexecutor") or getGlobal("getexecutorname")
-    local executor = "Not identified"
-    if type(identify) == "function" then
-        local ok, value = pcall(identify)
-        if ok and value then executor = tostring(value) end
-    end
-    local gameName = "Roblox experience"
-    pcall(function()
-        if game:GetService("MarketplaceService") then
-            gameName = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name
-        end
-    end)
-    sessionInfo.Text = "Experience: " .. gameName .. "\nPlaceId: " .. tostring(game.PlaceId)
-        .. "\nUniverseId: " .. tostring(game.GameId)
-        .. "\nJobId: " .. tostring(game.JobId)
-        .. "\nPing: " .. getPing()
-        .. "\nExecutor: " .. executor
-end
-refreshDashboard()
-local goEditor = button(dashboardPage, "Open Executor", function()
-    currentPage = "Executor"; editorPage.Visible = true
-    for id, p in pairs(pageFrames) do if id ~= "Executor" then p.Visible = false end end
-    for id, item in pairs(navButtons) do item.bar.Visible = id == "Executor"; item.button.BackgroundColor3 = id == "Executor" and Color3.fromRGB(28,28,29) or COLORS.sidebar end
-end, "accent", UDim2.fromOffset(140, 36))
-goEditor.Position = UDim2.fromOffset(22, 410)
-
--- SCRIPTBLOX HUB
-pageHeader(hubPage, "Script Hub", "Live public catalog search • powered by ScriptBlox")
-local searchBar = make("Frame", hubPage, {
-    Position = UDim2.fromOffset(20, 78),
-    Size = UDim2.new(1, -40, 0, 45),
+round(dashTop, 8); outline(dashTop, COLORS.line, 0.1)
+local dashGrid = make("Frame", dashTop, {
+    Position = UDim2.fromOffset(10, 9),
+    Size = UDim2.new(1, -20, 1, -18),
     BackgroundTransparency = 1,
 })
-local searchInput = textBox(searchBar, "Search scripts, games or keywords...", {
-    Position = UDim2.fromOffset(0, 0),
-    Size = UDim2.new(1, -230, 1, 0),
+make("UIGridLayout", dashGrid, {
+    CellSize = UDim2.new(1/3, -9, 1, 0),
+    CellPadding = UDim2.fromOffset(12, 0),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+local function dashboardTile(icon, title, subtitle, actionText, callback, order)
+    local tile = make("Frame", dashGrid, {
+        BackgroundTransparency = 1,
+        LayoutOrder = order or 1,
+    })
+    label(tile, icon, 23, COLORS.text, {
+        Position = UDim2.new(0.5, -18, 0, 13),
+        Size = UDim2.fromOffset(36, 32),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Font = Enum.Font.GothamBold,
+    })
+    label(tile, title, 15, COLORS.text, {
+        Position = UDim2.new(0, 4, 0, 51),
+        Size = UDim2.new(1, -8, 0, 30),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Font = Enum.Font.GothamBold,
+    })
+    label(tile, subtitle, 10, COLORS.muted, {
+        Position = UDim2.new(0, 4, 0, 80),
+        Size = UDim2.new(1, -8, 0, 20),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    })
+    local action = button(tile, "↗  " .. actionText, callback, nil, UDim2.new(0.78, 0, 0, 37))
+    action.AnchorPoint = Vector2.new(0.5, 1)
+    action.Position = UDim2.new(0.5, 0, 1, -5)
+end
+dashboardTile("▣", "Visit Our Website", "Insider project on GitHub", "Open Website", function()
+    openExternal(GITHUB_URL)
+end, 1)
+dashboardTile("⬡", "Version: v4.0", "Xeno-inspired in-game edition", "Copy Loadstring", function()
+    local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
+    if type(clip) == "function" and pcall(clip, LOADSTRING_TEXT) then
+        notify("Insider loadstring copied.", COLORS.green)
+    else
+        notify("Clipboard API unavailable. Loadstring is in README.", COLORS.muted)
+    end
+end, 2)
+dashboardTile("♧", "Join Our Community", "Feedback, updates and issues", "Open GitHub", function()
+    openExternal(GITHUB_URL .. "/issues")
+end, 3)
+
+local updatesCard = make("Frame", dashboardPage, {
+    Position = UDim2.fromOffset(22, 205),
+    Size = UDim2.new(1, -44, 0, 300),
+    BackgroundColor3 = Color3.fromRGB(27, 27, 28),
+    BorderSizePixel = 0,
+})
+round(updatesCard, 8); outline(updatesCard, COLORS.line, 0.1)
+label(updatesCard, "↗", 22, COLORS.text, {
+    Position = UDim2.new(0.5, -20, 0, 10),
+    Size = UDim2.fromOffset(40, 28),
+    TextXAlignment = Enum.TextXAlignment.Center,
+})
+label(updatesCard, "Latest Updates", 16, COLORS.text, {
+    Position = UDim2.new(0, 10, 0, 39),
+    Size = UDim2.new(1, -20, 0, 27),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    Font = Enum.Font.GothamBold,
+})
+label(updatesCard, "A closer Xeno-inspired workspace with an expanded ScriptBlox hub", 10, COLORS.muted, {
+    Position = UDim2.new(0, 12, 0, 67),
+    Size = UDim2.new(1, -24, 0, 24),
+    TextXAlignment = Enum.TextXAlignment.Center,
+})
+local updateList = make("Frame", updatesCard, {
+    Position = UDim2.fromOffset(16, 99),
+    Size = UDim2.new(1, -32, 1, -108),
+    BackgroundTransparency = 1,
+})
+make("UIListLayout", updateList, {Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder})
+local updateItems = {
+    "Rebuilt Dashboard with release links and credits",
+    "Script Hub now uses ScriptBlox fetch/search endpoints",
+    "Added Verified, Universal, Patched and Key filters",
+    "Added owner, game PlaceId, script type and sort filters",
+    "Added script thumbnails, metadata, paging and quick actions",
+    "Client Manager search opens Script Hub for the current PlaceId",
+}
+for i, text in ipairs(updateItems) do
+    local line = make("Frame", updateList, {
+        Size = UDim2.new(1, 0, 0, 35),
+        BackgroundTransparency = 1,
+        LayoutOrder = i,
+    })
+    label(line, text, 10, COLORS.text, {
+        Position = UDim2.fromOffset(2, 0),
+        Size = UDim2.new(1, -4, 1, 0),
+    })
+    make("Frame", line, {
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 0, 1, 0),
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = COLORS.line,
+        BorderSizePixel = 0,
+    })
+end
+
+local creditsCard = make("Frame", dashboardPage, {
+    Position = UDim2.fromOffset(22, 520),
+    Size = UDim2.new(1, -44, 0, 166),
+    BackgroundColor3 = Color3.fromRGB(27, 27, 28),
+    BorderSizePixel = 0,
+})
+round(creditsCard, 8); outline(creditsCard, COLORS.line, 0.1)
+label(creditsCard, "♙", 22, COLORS.text, {
+    Position = UDim2.new(0.5, -20, 0, 8),
+    Size = UDim2.fromOffset(40, 29),
+    TextXAlignment = Enum.TextXAlignment.Center,
+})
+label(creditsCard, "Credits", 16, COLORS.text, {
+    Position = UDim2.new(0, 12, 0, 34),
+    Size = UDim2.new(1, -24, 0, 26),
+    TextXAlignment = Enum.TextXAlignment.Center,
+    Font = Enum.Font.GothamBold,
+})
+label(creditsCard, "Thanks for using Insider", 10, COLORS.muted, {
+    Position = UDim2.new(0, 12, 0, 59),
+    Size = UDim2.new(1, -24, 0, 19),
+    TextXAlignment = Enum.TextXAlignment.Center,
+})
+label(creditsCard, "♛   LucaslcGamer12  —  Creator & Developer", 11, COLORS.text, {
+    Position = UDim2.fromOffset(17, 88),
+    Size = UDim2.new(1, -34, 0, 27),
+    Font = Enum.Font.GothamSemibold,
+})
+label(creditsCard, "✦   @tiktoklucas._.01  —  Made by", 11, COLORS.muted, {
+    Position = UDim2.fromOffset(17, 117),
+    Size = UDim2.new(1, -34, 0, 25),
+})
+
+-- SCRIPTBLOX HUB
+local hubHeader = label(hubPage, "Script Hub", 18, COLORS.text, {
+    Position = UDim2.fromOffset(22, 12), Size = UDim2.fromOffset(180, 28),
+    Font = Enum.Font.GothamBold,
+})
+local searchBar = make("Frame", hubPage, {
+    Position = UDim2.fromOffset(20, 48),
+    Size = UDim2.new(1, -40, 0, 43),
+    BackgroundColor3 = Color3.fromRGB(17, 17, 18),
+    BorderSizePixel = 0,
+})
+round(searchBar, 7); outline(searchBar, COLORS.line, 0.15)
+local searchInput = textBox(searchBar, "Search scripts...", {
+    Position = UDim2.fromOffset(11, 2),
+    Size = UDim2.new(1, -355, 1, -4),
+    BackgroundTransparency = 1,
     TextSize = 12,
 })
-local sortButton = button(searchBar, "Newest ▾", nil, nil, UDim2.fromOffset(98, 40))
-sortButton.Position = UDim2.new(1, -220, 0, 2)
-local searchButton = button(searchBar, "Search", nil, "accent", UDim2.fromOffset(108, 40))
-searchButton.Position = UDim2.new(1, -110, 0, 2)
+label(searchBar, "POWERED BY SCRIPTBLOX", 8, COLORS.dim, {
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -235, 0.5, 0),
+    Size = UDim2.fromOffset(150, 23),
+    TextXAlignment = Enum.TextXAlignment.Right,
+    Font = Enum.Font.GothamBold,
+})
+local filterButton = button(searchBar, "☷  Filter", nil, nil, UDim2.fromOffset(91, 39))
+filterButton.AnchorPoint = Vector2.new(1, 0.5)
+filterButton.Position = UDim2.new(1, -109, 0.5, 0)
+local searchButton = button(searchBar, "⌕  Search", nil, "accent", UDim2.fromOffset(104, 39))
+searchButton.AnchorPoint = Vector2.new(1, 0.5)
+searchButton.Position = UDim2.new(1, -3, 0.5, 0)
 
-local resultsInfo = label(hubPage, "Search ScriptBlox to load public results.", 10, COLORS.muted, {
-    Position = UDim2.fromOffset(22, 128),
-    Size = UDim2.new(1, -44, 0, 22),
+local resultsInfo = label(hubPage, "Browse the ScriptBlox catalog or search for a game/script.", 10, COLORS.muted, {
+    Position = UDim2.fromOffset(22, 96),
+    Size = UDim2.new(1, -44, 0, 20),
 })
 local resultsFrame = make("ScrollingFrame", hubPage, {
-    Position = UDim2.fromOffset(20, 155),
-    Size = UDim2.new(1, -40, 1, -215),
+    Position = UDim2.fromOffset(20, 120),
+    Size = UDim2.new(1, -40, 1, -130),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
     ScrollBarThickness = 5,
     ScrollBarImageColor3 = COLORS.dim,
     CanvasSize = UDim2.fromOffset(0, 0),
 })
-local resultsLayout = make("UIListLayout", resultsFrame, {
-    Padding = UDim.new(0, 8),
+local resultsGrid = make("UIGridLayout", resultsFrame, {
+    CellSize = UDim2.new(0.5, -8, 0, 365),
+    CellPadding = UDim2.fromOffset(12, 12),
     SortOrder = Enum.SortOrder.LayoutOrder,
 })
-local moreButton = button(hubPage, "Load more results", nil, nil, UDim2.fromOffset(180, 34))
-moreButton.AnchorPoint = Vector2.new(0.5, 1)
-moreButton.Position = UDim2.new(0.5, 0, 1, -13)
+resultsGrid:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    resultsFrame.CanvasSize = UDim2.fromOffset(0, resultsGrid.AbsoluteContentSize.Y + 15)
+end)
 
-local sortModes = {"updatedAt", "views", "likes"}
+local nextPageButton = button(hubPage, "Load more scripts", nil, nil, UDim2.fromOffset(156, 30))
+nextPageButton.AnchorPoint = Vector2.new(1, 1)
+nextPageButton.Position = UDim2.new(1, -24, 1, -12)
+nextPageButton.Visible = false
+
+local filterOverlay = make("Frame", hubPage, {
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -22, 0, 100),
+    Size = UDim2.fromOffset(430, 460),
+    BackgroundColor3 = Color3.fromRGB(17, 17, 18),
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 40,
+})
+round(filterOverlay, 9); outline(filterOverlay, COLORS.line, 0)
+label(filterOverlay, "FILTER", 12, COLORS.text, {
+    Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 22),
+    Font = Enum.Font.GothamBold, ZIndex = 41,
+})
+local filterControls = {}
+local function makeFilterToggle(key, text, y)
+    local row = make("Frame", filterOverlay, {
+        Position = UDim2.fromOffset(14, y), Size = UDim2.new(1, -28, 0, 30),
+        BackgroundTransparency = 1, ZIndex = 41,
+    })
+    label(row, text, 11, COLORS.text, {
+        Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -45, 1, 0), ZIndex = 42,
+    })
+    local check = make("TextButton", row, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -2, 0.5, 0),
+        Size = UDim2.fromOffset(22, 22),
+        BackgroundColor3 = COLORS.bg,
+        BorderSizePixel = 0,
+        Text = "",
+        ZIndex = 42,
+    })
+    round(check, 4); outline(check, COLORS.line)
+    filterControls[key] = false
+    check.MouseButton1Click:Connect(function()
+        filterControls[key] = not filterControls[key]
+        check.Text = filterControls[key] and "✓" or ""
+        check.TextColor3 = COLORS.accentSoft
+        check.BackgroundColor3 = filterControls[key] and Color3.fromRGB(54, 43, 25) or COLORS.bg
+    end)
+end
+makeFilterToggle("verified", "Verified", 40)
+makeFilterToggle("universal", "Universal", 72)
+makeFilterToggle("patched", "Patched", 104)
+makeFilterToggle("key", "Key system", 136)
+
+label(filterOverlay, "SCRIPT TYPE", 10, COLORS.muted, {
+    Position = UDim2.fromOffset(14, 175), Size = UDim2.fromOffset(120, 20),
+    Font = Enum.Font.GothamBold, ZIndex = 41,
+})
+local modeValues = {"Any", "Free", "Paid"}
+local modeIndex = 1
+local modeButton = button(filterOverlay, "Any  ▾", nil, nil, UDim2.fromOffset(155, 29))
+modeButton.Position = UDim2.new(1, -170, 0, 170); modeButton.ZIndex = 42
+modeButton.MouseButton1Click:Connect(function()
+    modeIndex = modeIndex % #modeValues + 1
+    modeButton.Text = modeValues[modeIndex] .. "  ▾"
+end)
+
+label(filterOverlay, "GAME / PLACE ID", 10, COLORS.muted, {
+    Position = UDim2.fromOffset(14, 211), Size = UDim2.fromOffset(150, 18),
+    Font = Enum.Font.GothamBold, ZIndex = 41,
+})
+local gameFilterInput = textBox(filterOverlay, "Search game name or enter PlaceId", {
+    Position = UDim2.fromOffset(14, 232), Size = UDim2.new(1, -28, 0, 31), TextSize = 10, ZIndex = 42,
+})
+label(filterOverlay, "OWNER", 10, COLORS.muted, {
+    Position = UDim2.fromOffset(14, 270), Size = UDim2.fromOffset(150, 18),
+    Font = Enum.Font.GothamBold, ZIndex = 41,
+})
+local ownerFilterInput = textBox(filterOverlay, "Search by owner", {
+    Position = UDim2.fromOffset(14, 291), Size = UDim2.new(1, -28, 0, 31), TextSize = 10, ZIndex = 42,
+})
+label(filterOverlay, "SORT", 10, COLORS.text, {
+    Position = UDim2.fromOffset(14, 330), Size = UDim2.fromOffset(150, 18),
+    Font = Enum.Font.GothamBold, ZIndex = 41,
+})
+local sortModes = {
+    {label = "Update date", value = "updatedAt"},
+    {label = "Created date", value = "createdAt"},
+    {label = "Views", value = "views"},
+    {label = "Likes", value = "likeCount"},
+}
 local sortIndex = 1
-local hubPageNumber = 1
-local lastQuery = ""
-local loading = false
+local orderValue = "desc"
+local sortFieldButton = button(filterOverlay, "Update date  ▾", nil, nil, UDim2.new(1, -28, 0, 31))
+sortFieldButton.Position = UDim2.fromOffset(14, 351); sortFieldButton.ZIndex = 42
+sortFieldButton.MouseButton1Click:Connect(function()
+    sortIndex = sortIndex % #sortModes + 1
+    sortFieldButton.Text = sortModes[sortIndex].label .. "  ▾"
+end)
+local orderButton = button(filterOverlay, "Descending  ▾", nil, nil, UDim2.new(1, -28, 0, 31))
+orderButton.Position = UDim2.fromOffset(14, 388); orderButton.ZIndex = 42
+orderButton.MouseButton1Click:Connect(function()
+    orderValue = orderValue == "desc" and "asc" or "desc"
+    orderButton.Text = (orderValue == "desc" and "Descending" or "Ascending") .. "  ▾"
+end)
+local resetFilterButton = button(filterOverlay, "Reset all", nil, nil, UDim2.fromOffset(91, 28))
+resetFilterButton.Position = UDim2.new(1, -113, 1, -39); resetFilterButton.ZIndex = 42
+local applyFilterButton = button(filterOverlay, "Apply filters", nil, "accent", UDim2.fromOffset(112, 28))
+applyFilterButton.Position = UDim2.new(1, -232, 1, -39); applyFilterButton.ZIndex = 42
+
+local hubFilters = {
+    verified = false, universal = false, patched = false, key = false,
+    mode = nil, owner = "", placeId = nil, gameQuery = "",
+}
+local pageNumber = 1
+local totalPages = 1
+local isLoading = false
 local currentResults = {}
+local lastQuery = ""
+
+local function escapeParam(value)
+    return HttpService:UrlEncode(tostring(value or ""))
+end
 
 local function httpGet(url)
     local requestFn = getGlobal("request") or getGlobal("http_request")
@@ -844,12 +1068,11 @@ local function httpGet(url)
         local ok, response = pcall(requestFn, {
             Url = url,
             Method = "GET",
-            Headers = {["User-Agent"] = "Mozilla/5.0 InsiderExecutor/3.0"},
+            Headers = {["User-Agent"] = "Mozilla/5.0 InsiderExecutor/4.0"},
         })
         if ok and type(response) == "table" then
-            if response.StatusCode and tonumber(response.StatusCode) and tonumber(response.StatusCode) >= 400 then
-                return nil, "HTTP " .. tostring(response.StatusCode)
-            end
+            local status = tonumber(response.StatusCode or response.Status)
+            if status and status >= 400 then return nil, "HTTP " .. tostring(status) end
             if type(response.Body) == "string" then return response.Body end
         end
     end
@@ -858,21 +1081,44 @@ local function httpGet(url)
     return nil, "HTTP request unavailable or blocked"
 end
 
-local function unwrapScripts(decoded)
-    if type(decoded) ~= "table" then return {} end
-    local result = decoded.result or decoded.data or decoded
-    if type(result) ~= "table" then return {} end
-    local list = result.scripts or result.items or result.results or result
-    if type(list) ~= "table" then return {} end
-    if #list > 0 then return list end
-    local arr = {}
-    for _, item in pairs(list) do
-        if type(item) == "table" then table.insert(arr, item) end
-    end
-    return arr
+local function formatCount(value)
+    local n = tonumber(value) or 0
+    if n >= 1000000 then return string.format("%.1fM", n / 1000000) end
+    if n >= 1000 then return string.format("%.1fK", n / 1000) end
+    return tostring(math.floor(n))
 end
 
-local function clearResults()
+local function imageUrl(value)
+    if type(value) ~= "string" or value == "" then return "" end
+    if value:match("^https?://") or value:match("^rbxasset") then return value end
+    if value:sub(1, 1) == "/" then return "https://scriptblox.com" .. value end
+    return "https://scriptblox.com/" .. value
+end
+
+local function resolveScriptSource(item)
+    if type(item) ~= "table" then return nil, "Invalid script item" end
+    local direct = item.script or item.code or item.source or item.scriptCode or item.content
+    if type(direct) == "string" and #direct > 0 then return direct end
+    local id = item._id or item.slug or item.id
+    if not id then return nil, "Script source is not included in search result" end
+    local rawBody, err = httpGet("https://scriptblox.com/api/script/raw/" .. escapeParam(id))
+    if not rawBody then return nil, err end
+    local decodedOk, decoded = pcall(function() return HttpService:JSONDecode(rawBody) end)
+    if decodedOk and type(decoded) == "table" then
+        local sourceText = decoded.script or decoded.source or decoded.code
+        if type(sourceText) == "table" then sourceText = sourceText.script or sourceText.source or sourceText.code end
+        if type(sourceText) == "string" and #sourceText > 0 then return sourceText end
+    end
+    if #rawBody > 0 then return rawBody end
+    return nil, "ScriptBlox returned an empty source"
+end
+
+local function formatDate(value)
+    if type(value) ~= "string" or value == "" then return "Date unavailable" end
+    return value:sub(1, 10)
+end
+
+local function clearHubResults()
     for _, child in ipairs(resultsFrame:GetChildren()) do
         if child:IsA("Frame") then child:Destroy() end
     end
@@ -880,155 +1126,316 @@ local function clearResults()
     resultsFrame.CanvasPosition = Vector2.new(0, 0)
 end
 
-local function findScriptSource(item)
-    if type(item) ~= "table" then return nil end
-    local candidates = {item.script, item.code, item.source, item.scriptCode, item.content}
-    for _, value in ipairs(candidates) do
-        if type(value) == "string" and #value > 0 then return value end
+local function switchPage(pageId)
+    currentPage = pageId
+    for id, page in pairs(pageFrames) do page.Visible = id == pageId end
+    for id, item in pairs(navButtons) do
+        item.bar.Visible = id == pageId
+        item.button.BackgroundColor3 = id == pageId and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
     end
-    local slug = item.slug or item._id or item.id
-    if slug then
-        local body, err = httpGet("https://scriptblox.com/api/script/" .. HttpService:UrlEncode(tostring(slug)))
-        if body then
-            local ok, decoded = pcall(function() return HttpService:JSONDecode(body) end)
-            if ok and type(decoded) == "table" then
-                local result = decoded.result or decoded.data or decoded
-                if type(result) == "table" then
-                    local source = result.script or result.code or result.source or result.scriptCode
-                    if type(source) == "string" and #source > 0 then return source end
-                end
-            end
-        end
-    end
-    return nil
 end
 
-local function addResult(item, index)
-    local title = tostring(item.title or item.name or "Untitled script")
-    local gameName = "Universal / unspecified game"
-    if type(item.game) == "table" then
-        gameName = tostring(item.game.name or item.game.title or gameName)
-    elseif type(item.game) == "string" then
-        gameName = item.game
-    end
-    local likes = tostring(item.like or item.likes or 0)
-    local views = tostring(item.views or 0)
-    local card = make("Frame", resultsFrame, {
-        Size = UDim2.new(1, -8, 0, 82),
-        BackgroundColor3 = COLORS.panel,
+local function compactBadge(parent, text, x, y, width, accent)
+    local chip = make("Frame", parent, {
+        Position = UDim2.fromOffset(x, y),
+        Size = UDim2.fromOffset(width, 19),
+        BackgroundColor3 = accent and Color3.fromRGB(244, 244, 244) or Color3.fromRGB(67, 67, 68),
         BorderSizePixel = 0,
-        LayoutOrder = index,
     })
-    round(card, 8); outline(card, COLORS.line, 0.28)
-    label(card, title, 12, COLORS.text, {
-        Position = UDim2.fromOffset(12, 7), Size = UDim2.new(1, -245, 0, 23),
-        Font = Enum.Font.GothamSemibold, TextTruncate = Enum.TextTruncate.AtEnd,
+    round(chip, 9)
+    label(chip, text, 8, accent and Color3.fromRGB(20, 20, 20) or Color3.fromRGB(245, 245, 245), {
+        Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 1),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Font = Enum.Font.GothamBold,
     })
-    label(card, gameName .. "   •   ♡ " .. likes .. "   •   ◉ " .. views, 9, COLORS.muted, {
-        Position = UDim2.fromOffset(13, 34), Size = UDim2.new(1, -245, 0, 18),
-        TextTruncate = Enum.TextTruncate.AtEnd,
-    })
-    local load = button(card, "Load to editor", function()
-        notify("Fetching script source…", COLORS.accent)
-        task.spawn(function()
-            local source = findScriptSource(item)
-            if type(source) ~= "string" then
-                notify("Script source not available in this API response.", COLORS.red)
-                log("ScriptBlox did not return source for: " .. title, "error")
-                return
-            end
-            newTab(title, source)
-            currentPage = "Executor"
-            for id, p in pairs(pageFrames) do p.Visible = id == "Executor" end
-            for id, entry in pairs(navButtons) do
-                entry.bar.Visible = id == "Executor"
-                entry.button.BackgroundColor3 = id == "Executor" and Color3.fromRGB(28,28,29) or COLORS.sidebar
-            end
-            syncEditor(); renderTabs()
-            log("Loaded from ScriptBlox for review: " .. title, "ok")
-            notify("Loaded into editor. Review the code before Execute.", COLORS.green)
-        end)
-    end, "accent", UDim2.fromOffset(112, 30))
-    load.AnchorPoint = Vector2.new(1, 0.5)
-    load.Position = UDim2.new(1, -12, 0.5, 0)
-    local copyLink = button(card, "Copy link", function()
-        local slug = item.slug or item._id or item.id
-        local url = slug and ("https://scriptblox.com/script/" .. tostring(slug)) or "https://scriptblox.com"
-        local setclipboard = getGlobal("setclipboard") or getGlobal("toclipboard")
-        if type(setclipboard) == "function" then
-            local ok = pcall(setclipboard, url)
-            if ok then notify("ScriptBlox link copied.", COLORS.green) else notify(url, COLORS.muted) end
-        else
-            notify(url, COLORS.muted)
-        end
-    end, nil, UDim2.fromOffset(112, 28))
-    copyLink.AnchorPoint = Vector2.new(1, 0.5)
-    copyLink.Position = UDim2.new(1, -132, 0.5, 0)
 end
 
-local function searchScriptBlox(append)
-    if loading then return end
-    loading = true
-    local query = searchInput.Text or ""
-    if not append then
-        hubPageNumber = 1
-        lastQuery = query
-        clearResults()
+local function executeScriptSource(scriptSource, title)
+    if type(scriptSource) ~= "string" or scriptSource == "" then
+        notify("Script source is empty.", COLORS.red)
+        return
     end
-    resultsInfo.Text = "Loading ScriptBlox page " .. tostring(hubPageNumber) .. "…"
+    local compiler = getGlobal("loadstring") or loadstring
+    if type(compiler) ~= "function" then
+        notify("This executor does not expose loadstring.", COLORS.red)
+        log("loadstring is unavailable in this executor.", "error")
+        return
+    end
+    log("Executing ScriptBlox script: " .. tostring(title))
+    local compileOK, fn, compileErr = pcall(compiler, scriptSource)
+    if not compileOK or type(fn) ~= "function" then
+        log("Compile error: " .. tostring(compileErr or fn), "error")
+        notify("Could not compile script. Check Output.", COLORS.red)
+        return
+    end
+    local runOK, runErr = pcall(fn)
+    if runOK then
+        log("Script started: " .. tostring(title), "ok")
+    else
+        log("Runtime error: " .. tostring(runErr), "error")
+        notify("Script execution error. Check Output.", COLORS.red)
+    end
+end
+
+local function openScriptInTab(item, autoExecute)
+    local title = tostring(item.title or item.name or "ScriptBlox Script")
+    notify("Fetching source from ScriptBlox…", COLORS.accent)
     task.spawn(function()
-        local sortBy = sortModes[sortIndex]
-        local url = "https://scriptblox.com/api/script/search?q=" .. HttpService:UrlEncode(lastQuery)
-            .. "&max=20&page=" .. tostring(hubPageNumber)
-            .. "&sortBy=" .. sortBy .. "&order=desc"
-        local body, err = httpGet(url)
-        if not body then
-            resultsInfo.Text = "Could not connect to ScriptBlox: " .. tostring(err)
-            log("ScriptBlox request failed: " .. tostring(err), "error")
-            loading = false
+        local scriptSource, err = resolveScriptSource(item)
+        if type(scriptSource) ~= "string" then
+            log("Could not load " .. title .. ": " .. tostring(err), "error")
+            notify("Script source unavailable. Check Output.", COLORS.red)
             return
         end
-        local ok, decoded = pcall(function() return HttpService:JSONDecode(body) end)
-        if not ok then
-            resultsInfo.Text = "ScriptBlox returned invalid JSON."
-            log("ScriptBlox JSON decode failed.", "error")
-            loading = false
-            return
-        end
-        local scripts = unwrapScripts(decoded)
-        if not append then clearResults() end
-        local startIndex = #currentResults
-        for i, item in ipairs(scripts) do
-            if type(item) == "table" then
-                table.insert(currentResults, item)
-                addResult(item, startIndex + i)
-            end
-        end
-        resultsFrame.CanvasSize = UDim2.fromOffset(0, #currentResults * 90)
-        if #scripts == 0 then
-            resultsInfo.Text = "No results on this page. Try another search."
+        if autoExecute then
+            executeScriptSource(scriptSource, title)
         else
-            resultsInfo.Text = tostring(#currentResults) .. " result(s) loaded • page " .. tostring(hubPageNumber)
-                .. " • public ScriptBlox catalog"
+            newTab(title, scriptSource)
+            syncEditor()
+            renderTabs()
+            switchPage("Executor")
+            log("Opened ScriptBlox source in editor: " .. title, "ok")
+            notify("Script opened in a new tab.", COLORS.green)
         end
-        log("ScriptBlox search loaded " .. tostring(#scripts) .. " result(s).", "ok")
-        loading = false
     end)
 end
 
-searchButton.MouseButton1Click:Connect(function() searchScriptBlox(false) end)
+local function addScriptCard(item, index)
+    local title = tostring(item.title or item.name or "Untitled script")
+    local gameName = "Universal"
+    if type(item.game) == "table" then
+        gameName = tostring(item.game.name or gameName)
+    elseif type(item.game) == "string" then
+        gameName = item.game
+    end
+    local ownerName = type(item.owner) == "table" and tostring(item.owner.username or "Unknown")
+        or tostring(item.owner or "Unknown")
+    local viewCount = formatCount(item.views)
+    local likeCount = formatCount(item.likeCount or item.likes or item.like)
+    local isVerified = item.verified == true
+    local isKey = item.key == true
+    local universal = item.isUniversal == true
+    local card = make("Frame", resultsFrame, {
+        BackgroundColor3 = Color3.fromRGB(18, 18, 19),
+        BorderSizePixel = 0,
+        LayoutOrder = index,
+    })
+    round(card, 8); outline(card, COLORS.line, 0.12)
+
+    local image = make("ImageLabel", card, {
+        Position = UDim2.fromOffset(14, 13),
+        Size = UDim2.new(1, -28, 0, 130),
+        BackgroundColor3 = Color3.fromRGB(31, 31, 32),
+        BorderSizePixel = 0,
+        Image = imageUrl(item.image or (type(item.game) == "table" and item.game.imageUrl or "")),
+        ScaleType = Enum.ScaleType.Crop,
+    })
+    round(image, 6)
+    label(card, title, 13, COLORS.text, {
+        Position = UDim2.fromOffset(14, 151),
+        Size = UDim2.new(1, -28, 0, 39),
+        Font = Enum.Font.GothamBold,
+        TextWrapped = true,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    })
+    local badgeX = 14
+    if isVerified then compactBadge(card, "✓ VERIFIED", badgeX, 194, 65, true); badgeX += 70 end
+    if isKey then compactBadge(card, "⚿ KEY", badgeX, 194, 43, false); badgeX += 48 end
+    if universal then compactBadge(card, "UNIVERSAL", badgeX, 194, 68, false); badgeX += 73 end
+    if item.isPatched == true then compactBadge(card, "PATCHED", badgeX, 194, 54, false) end
+
+    local tags = type(item.tags) == "table" and table.concat(item.tags, " • ") or tostring(item.scriptType or "Script")
+    label(card, tags, 9, COLORS.muted, {
+        Position = UDim2.fromOffset(14, 219),
+        Size = UDim2.new(1, -28, 0, 25),
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    })
+    label(card, gameName .. "  •  by " .. ownerName, 9, COLORS.muted, {
+        Position = UDim2.fromOffset(14, 247),
+        Size = UDim2.new(1, -28, 0, 19),
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    })
+    label(card, "◉  " .. viewCount .. "     ☆  " .. likeCount .. "     ↓  " .. tostring(item.scriptType or "free"), 9, COLORS.muted, {
+        Position = UDim2.fromOffset(14, 272),
+        Size = UDim2.new(1, -28, 0, 20),
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    })
+    make("Frame", card, {
+        Position = UDim2.fromOffset(14, 298),
+        Size = UDim2.new(1, -28, 0, 1),
+        BackgroundColor3 = COLORS.line,
+        BorderSizePixel = 0,
+    })
+    label(card, formatDate(item.updatedAt or item.createdAt), 9, COLORS.muted, {
+        Position = UDim2.fromOffset(14, 304),
+        Size = UDim2.fromOffset(83, 27),
+    })
+    local copyButton = button(card, "▢", function()
+        task.spawn(function()
+            local scriptSource, err = resolveScriptSource(item)
+            if not scriptSource then
+                notify("Could not copy script source: " .. tostring(err), COLORS.red)
+                return
+            end
+            local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
+            if type(clip) == "function" and pcall(clip, scriptSource) then
+                notify("Script source copied.", COLORS.green)
+            else
+                newTab(title, scriptSource); syncEditor(); renderTabs(); switchPage("Executor")
+                notify("Clipboard unavailable; source opened in editor.", COLORS.muted)
+            end
+        end)
+    end, nil, UDim2.fromOffset(37, 31))
+    copyButton.Position = UDim2.new(1, -275, 1, -14)
+    copyButton.AnchorPoint = Vector2.new(0, 1)
+    local openButton = button(card, "Open in Tab", function()
+        openScriptInTab(item, false)
+    end, nil, UDim2.fromOffset(95, 31))
+    openButton.Position = UDim2.new(1, -229, 1, -14)
+    openButton.AnchorPoint = Vector2.new(0, 1)
+    local runButton = button(card, "Execute Script", function()
+        openScriptInTab(item, true)
+    end, "accent", UDim2.fromOffset(114, 31))
+    runButton.Position = UDim2.new(1, -126, 1, -14)
+    runButton.AnchorPoint = Vector2.new(0, 1)
+end
+
+local function applyFilterState()
+    hubFilters.verified = filterControls.verified
+    hubFilters.universal = filterControls.universal
+    hubFilters.patched = filterControls.patched
+    hubFilters.key = filterControls.key
+    hubFilters.mode = modeValues[modeIndex] ~= "Any" and string.lower(modeValues[modeIndex]) or nil
+    hubFilters.owner = ownerFilterInput.Text
+    hubFilters.gameQuery = gameFilterInput.Text
+    local numericId = tonumber(hubFilters.gameQuery)
+    hubFilters.placeId = numericId
+    if hubFilters.gameQuery ~= "" and not numericId and searchInput.Text == "" then
+        searchInput.Text = hubFilters.gameQuery
+    end
+    filterOverlay.Visible = false
+    searchScriptBlox(false)
+end
+
+local function resetFilterState()
+    hubFilters = {
+        verified = false, universal = false, patched = false, key = false,
+        mode = nil, owner = "", placeId = nil, gameQuery = "",
+    }
+    for key in pairs(filterControls) do
+        filterControls[key] = false
+    end
+    for _, child in ipairs(filterOverlay:GetDescendants()) do
+        if child:IsA("TextButton") and (child.Text == "✓" or child.Text == "") then
+            child.Text = ""
+            child.BackgroundColor3 = COLORS.bg
+        end
+    end
+    modeIndex = 1; modeButton.Text = "Any  ▾"
+    ownerFilterInput.Text = ""; gameFilterInput.Text = ""
+    sortIndex = 1; sortModes[sortIndex] = sortModes[1]
+    sortFieldButton.Text = "Update date  ▾"
+    orderValue = "desc"; orderButton.Text = "Descending  ▾"
+    searchInput.Text = ""
+end
+
+local function buildHubUrl(query)
+    local params = {}
+    local function add(key, value)
+        table.insert(params, escapeParam(key) .. "=" .. escapeParam(value))
+    end
+    add("page", pageNumber)
+    add("max", 20)
+    add("sortBy", sortModes[sortIndex].value)
+    add("order", orderValue)
+    if hubFilters.mode then add("mode", hubFilters.mode) end
+    if hubFilters.verified then add("verified", 1) end
+    if hubFilters.universal then add("universal", 1) end
+    if hubFilters.patched then add("patched", 1) end
+    if hubFilters.key then add("key", 1) end
+    if hubFilters.owner ~= "" then add("owner", hubFilters.owner) end
+    if hubFilters.placeId then add("placeId", hubFilters.placeId) end
+    if query ~= "" then
+        add("q", query)
+        add("strict", "false")
+        return "https://scriptblox.com/api/script/search?" .. table.concat(params, "&")
+    end
+    return "https://scriptblox.com/api/script/fetch?" .. table.concat(params, "&")
+end
+
+function searchScriptBlox(append)
+    if isLoading then return end
+    isLoading = true
+    if not append then
+        pageNumber = 1
+        lastQuery = searchInput.Text or ""
+        clearHubResults()
+    end
+    resultsInfo.Text = "Loading ScriptBlox catalog • page " .. tostring(pageNumber) .. "…"
+    task.spawn(function()
+        local requestUrl = buildHubUrl(lastQuery)
+        local body, err = httpGet(requestUrl)
+        if not body then
+            resultsInfo.Text = "ScriptBlox request failed: " .. tostring(err)
+            log("ScriptBlox request failed: " .. tostring(err), "error")
+            isLoading = false
+            nextPageButton.Visible = false
+            return
+        end
+        local ok, decoded = pcall(function() return HttpService:JSONDecode(body) end)
+        if not ok or type(decoded) ~= "table" then
+            resultsInfo.Text = "ScriptBlox returned invalid JSON."
+            log("ScriptBlox response could not be parsed.", "error")
+            isLoading = false
+            return
+        end
+        if decoded.message then
+            resultsInfo.Text = tostring(decoded.message)
+            log("ScriptBlox: " .. tostring(decoded.message), "error")
+            isLoading = false
+            return
+        end
+        local result = decoded.result or decoded.data or decoded
+        local scripts = type(result) == "table" and result.scripts or {}
+        if type(scripts) ~= "table" then scripts = {} end
+        totalPages = tonumber(result.totalPages) or pageNumber
+        local countBefore = #currentResults
+        for _, item in ipairs(scripts) do
+            if type(item) == "table" then
+                table.insert(currentResults, item)
+                addScriptCard(item, #currentResults)
+            end
+        end
+        resultsInfo.Text = tostring(#currentResults) .. " script(s) • Page " .. tostring(pageNumber)
+            .. " of " .. tostring(math.max(totalPages, 1)) .. " • ScriptBlox public catalog"
+        nextPageButton.Visible = pageNumber < totalPages and #scripts > 0
+        if #scripts == 0 and countBefore == 0 then
+            resultsInfo.Text = "No scripts found. Try another search or reset filters."
+        end
+        log("ScriptBlox: loaded " .. tostring(#scripts) .. " result(s), page " .. tostring(pageNumber) .. ".", "ok")
+        isLoading = false
+    end)
+end
+
+searchButton.MouseButton1Click:Connect(function()
+    filterOverlay.Visible = false
+    searchScriptBlox(false)
+end)
 searchInput.FocusLost:Connect(function(enterPressed)
     if enterPressed then searchScriptBlox(false) end
 end)
-sortButton.MouseButton1Click:Connect(function()
-    sortIndex = sortIndex % #sortModes + 1
-    local names = {updatedAt = "Newest", views = "Most viewed", likes = "Most liked"}
-    sortButton.Text = names[sortModes[sortIndex]] .. " ▾"
+filterButton.MouseButton1Click:Connect(function()
+    filterOverlay.Visible = not filterOverlay.Visible
+end)
+applyFilterButton.MouseButton1Click:Connect(applyFilterState)
+resetFilterButton.MouseButton1Click:Connect(function()
+    resetFilterState()
     searchScriptBlox(false)
 end)
-moreButton.MouseButton1Click:Connect(function()
-    if loading then return end
-    hubPageNumber += 1
+nextPageButton.MouseButton1Click:Connect(function()
+    if isLoading or pageNumber >= totalPages then return end
+    pageNumber += 1
     searchScriptBlox(true)
 end)
 task.delay(1, function()
@@ -1036,104 +1443,382 @@ task.delay(1, function()
 end)
 
 -- CLIENT MANAGER
-pageHeader(clientPage, "Client Manager", "Players visible in the current client session")
-local refreshPlayers = button(clientPage, "Refresh", nil, "accent", UDim2.fromOffset(105, 34))
-refreshPlayers.Position = UDim2.new(1, -126, 0, 18)
+pageHeader(clientPage, "Client Manager", "Players in the current Roblox server • current game PlaceId is shared by this session")
+local clientToolbar = make("Frame", clientPage, {
+    Position = UDim2.fromOffset(20, 76),
+    Size = UDim2.new(1, -40, 0, 61),
+    BackgroundColor3 = Color3.fromRGB(27, 27, 28),
+    BorderSizePixel = 0,
+})
+round(clientToolbar, 8); outline(clientToolbar, COLORS.line, 0.1)
+local selectAllButton = button(clientToolbar, "Select All", nil, nil, UDim2.fromOffset(88, 29))
+selectAllButton.Position = UDim2.fromOffset(14, 16)
+local deselectAllButton = button(clientToolbar, "Deselect All", nil, nil, UDim2.fromOffset(100, 29))
+deselectAllButton.Position = UDim2.fromOffset(111, 16)
+local selectedCountLabel = label(clientToolbar, "0 of 0 selected", 10, COLORS.muted, {
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -15, 0.5, 0),
+    Size = UDim2.fromOffset(150, 25),
+    TextXAlignment = Enum.TextXAlignment.Right,
+})
 local playerList = make("ScrollingFrame", clientPage, {
-    Position = UDim2.fromOffset(20, 82),
-    Size = UDim2.new(1, -40, 1, -105),
+    Position = UDim2.fromOffset(20, 151),
+    Size = UDim2.new(1, -40, 1, -165),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
     ScrollBarThickness = 5,
+    ScrollBarImageColor3 = COLORS.dim,
     CanvasSize = UDim2.fromOffset(0, 0),
 })
-make("UIListLayout", playerList, {Padding = UDim.new(0, 7)})
+local playerLayout = make("UIListLayout", playerList, {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder})
+playerLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    playerList.CanvasSize = UDim2.fromOffset(0, playerLayout.AbsoluteContentSize.Y + 10)
+end)
+local selectedPlayers = {}
+
+local function openHubForPlayer(plr)
+    -- Players in one Roblox server share the same experience PlaceId.
+    -- The client cannot inspect another player's private scripts or client memory.
+    local placeId = game.PlaceId
+    hubFilters.placeId = placeId
+    hubFilters.owner = ""
+    hubFilters.gameQuery = tostring(placeId)
+    gameFilterInput.Text = tostring(placeId)
+    ownerFilterInput.Text = ""
+    searchInput.Text = ""
+    switchPage("ScriptHub")
+    filterOverlay.Visible = false
+    resultsInfo.Text = "Searching ScriptBlox for " .. tostring(plr.DisplayName) .. "'s current game (PlaceId " .. tostring(placeId) .. ")…"
+    searchScriptBlox(false)
+end
+
+local function updateSelectedCount()
+    local count = 0
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if selectedPlayers[plr.UserId] then count += 1 end
+    end
+    selectedCountLabel.Text = tostring(count) .. " of " .. tostring(#Players:GetPlayers()) .. " selected"
+end
+
 local function refreshPlayerList()
     for _, child in ipairs(playerList:GetChildren()) do
         if child:IsA("Frame") then child:Destroy() end
     end
     local playerArray = Players:GetPlayers()
     for index, plr in ipairs(playerArray) do
+        if selectedPlayers[plr.UserId] == nil then selectedPlayers[plr.UserId] = true end
         local row = make("Frame", playerList, {
-            Size = UDim2.new(1, -8, 0, 62),
-            BackgroundColor3 = COLORS.panel,
+            Size = UDim2.new(1, -8, 0, 73),
+            BackgroundColor3 = Color3.fromRGB(26, 26, 27),
             BorderSizePixel = 0,
             LayoutOrder = index,
         })
-        round(row, 8); outline(row, COLORS.line, 0.3)
-        local initial = label(row, string.sub(plr.DisplayName or plr.Name, 1, 1):upper(), 18, COLORS.accent, {
-            Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(40, 40),
-            BackgroundTransparency = 0, BackgroundColor3 = COLORS.panel3, TextXAlignment = Enum.TextXAlignment.Center,
+        round(row, 8); outline(row, COLORS.line, 0)
+        local headshot = make("ImageLabel", row, {
+            Position = UDim2.fromOffset(13, 12),
+            Size = UDim2.fromOffset(46, 46),
+            BackgroundColor3 = COLORS.panel2,
+            BorderSizePixel = 0,
+            Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(plr.UserId) .. "&w=100&h=100",
+        })
+        round(headshot, 24)
+        local selection = make("TextButton", row, {
+            Position = UDim2.fromOffset(68, 14),
+            Size = UDim2.fromOffset(20, 20),
+            BackgroundColor3 = selectedPlayers[plr.UserId] and COLORS.accent or COLORS.bg,
+            BorderSizePixel = 0,
+            Text = selectedPlayers[plr.UserId] and "✓" or "",
+            TextColor3 = Color3.fromRGB(18, 16, 12),
+            Font = Enum.Font.GothamBold,
+            TextSize = 12,
+        })
+        round(selection, 5); outline(selection, COLORS.line)
+        selection.MouseButton1Click:Connect(function()
+            selectedPlayers[plr.UserId] = not selectedPlayers[plr.UserId]
+            refreshPlayerList()
+        end)
+        label(row, "Username:", 10, COLORS.muted, {
+            Position = UDim2.fromOffset(98, 8), Size = UDim2.fromOffset(70, 22),
+        })
+        label(row, plr.DisplayName .. " (@" .. plr.Name .. ")", 11, COLORS.text, {
+            Position = UDim2.fromOffset(168, 8), Size = UDim2.new(1, -500, 0, 22),
+            Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd,
+        })
+        local gameThumb = make("ImageLabel", row, {
+            Position = UDim2.new(1, -390, 0, 13),
+            Size = UDim2.fromOffset(46, 46),
+            BackgroundColor3 = COLORS.panel2,
+            BorderSizePixel = 0,
+            Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.PlaceId) .. "&w=100&h=100",
+            ScaleType = Enum.ScaleType.Crop,
+        })
+        round(gameThumb, 6)
+        label(row, "Current experience", 9, COLORS.muted, {
+            Position = UDim2.new(1, -337, 0, 12),
+            Size = UDim2.fromOffset(125, 18),
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        })
+        label(row, tostring(game.PlaceId), 10, COLORS.text, {
+            Position = UDim2.new(1, -337, 0, 32),
+            Size = UDim2.fromOffset(125, 19),
+            Font = Enum.Font.Code,
+        })
+        local searchForGame = button(row, "⌕", function()
+            openHubForPlayer(plr)
+        end, nil, UDim2.fromOffset(32, 32))
+        searchForGame.Position = UDim2.new(1, -199, 0.5, -16)
+        searchForGame.TextSize = 18
+        searchForGame.Tooltip = "Search ScriptBlox for this player's current game"
+        local placeLabel = label(row, "#  PID: " .. tostring(game.PlaceId), 10, COLORS.text, {
+            Position = UDim2.new(1, -162, 0, 0),
+            Size = UDim2.fromOffset(105, 73),
+            Font = Enum.Font.Code,
+            TextXAlignment = Enum.TextXAlignment.Center,
+        })
+        local status = label(row, "✓ IN SESSION", 9, Color3.fromRGB(255, 255, 255), {
+            Position = UDim2.new(1, -55, 0, 0),
+            Size = UDim2.fromOffset(49, 73),
+            TextXAlignment = Enum.TextXAlignment.Center,
             Font = Enum.Font.GothamBold,
         })
-        round(initial, 20)
-        label(row, plr.DisplayName .. "  @" .. plr.Name, 11, COLORS.text, {
-            Position = UDim2.fromOffset(60, 8), Size = UDim2.new(1, -185, 0, 22),
-            Font = Enum.Font.GothamSemibold,
-        })
-        label(row, "UserId: " .. tostring(plr.UserId) .. (plr == LocalPlayer and "  •  YOU" or ""), 9, COLORS.muted, {
-            Position = UDim2.fromOffset(60, 31), Size = UDim2.new(1, -185, 0, 17),
-        })
-        local copy = button(row, "Copy name", function()
-            local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
-            if type(clip) == "function" then pcall(clip, plr.Name); notify("Username copied.", COLORS.green)
-            else notify(plr.Name, COLORS.muted) end
-        end, nil, UDim2.fromOffset(95, 29))
-        copy.AnchorPoint = Vector2.new(1, 0.5)
-        copy.Position = UDim2.new(1, -10, 0.5, 0)
+        status.TextColor3 = COLORS.green
     end
-    playerList.CanvasSize = UDim2.fromOffset(0, #playerArray * 69)
+    updateSelectedCount()
 end
-refreshPlayers.MouseButton1Click:Connect(refreshPlayerList)
+
+selectAllButton.MouseButton1Click:Connect(function()
+    for _, plr in ipairs(Players:GetPlayers()) do selectedPlayers[plr.UserId] = true end
+    refreshPlayerList()
+end)
+deselectAllButton.MouseButton1Click:Connect(function()
+    for _, plr in ipairs(Players:GetPlayers()) do selectedPlayers[plr.UserId] = false end
+    refreshPlayerList()
+end)
 refreshPlayerList()
 Players.PlayerAdded:Connect(refreshPlayerList)
-Players.PlayerRemoving:Connect(refreshPlayerList)
+Players.PlayerRemoving:Connect(function(plr)
+    selectedPlayers[plr.UserId] = nil
+    refreshPlayerList()
+end)
 
 -- SETTINGS
-pageHeader(settingsPage, "Settings", "Customize your Insider client interface")
-local settingsPanel = make("Frame", settingsPage, {
-    Position = UDim2.fromOffset(22, 86),
-    Size = UDim2.new(1, -44, 0, 290),
-    BackgroundColor3 = COLORS.panel,
+pageHeader(settingsPage, "Settings", "Configure the Insider client experience")
+local settingsTabBar = make("Frame", settingsPage, {
+    Position = UDim2.fromOffset(22, 76),
+    Size = UDim2.new(1, -44, 0, 52),
+    BackgroundColor3 = Color3.fromRGB(27, 27, 28),
     BorderSizePixel = 0,
 })
-round(settingsPanel, 8); outline(settingsPanel, COLORS.line, 0.2)
-label(settingsPanel, "ACCENT THEME", 10, COLORS.muted, {
-    Position = UDim2.fromOffset(15, 12), Size = UDim2.new(1, -30, 0, 22),
-    Font = Enum.Font.GothamBold,
+round(settingsTabBar, 8); outline(settingsTabBar, COLORS.line, 0.1)
+local settingsTabs = {"General", "Integrations", "Startup", "Appearance", "Window"}
+local activeSettingsTab = "General"
+local settingsBody = make("ScrollingFrame", settingsPage, {
+    Position = UDim2.fromOffset(22, 140),
+    Size = UDim2.new(1, -44, 1, -155),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 5,
+    ScrollBarImageColor3 = COLORS.dim,
+    CanvasSize = UDim2.fromOffset(0, 0),
 })
-local themeBtn = button(settingsPanel, "Theme: Xeno Gold  ▾", nil, nil, UDim2.fromOffset(210, 36))
-themeBtn.Position = UDim2.fromOffset(15, 42)
-themeBtn.MouseButton1Click:Connect(function()
-    themeIndex = themeIndex % #THEMES + 1
-    COLORS.accent = THEMES[themeIndex].accent
-    COLORS.accentSoft = THEMES[themeIndex].soft
-    themeBtn.Text = "Theme: " .. THEMES[themeIndex].name .. "  ▾"
-    brandMark.TextColor3 = COLORS.accent
-    log("Theme changed to " .. THEMES[themeIndex].name, "ok")
-    notify("Theme updated: " .. THEMES[themeIndex].name, COLORS.green)
+local settingsBodyLayout = make("UIListLayout", settingsBody, {
+    Padding = UDim.new(0, 12),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+settingsBodyLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    settingsBody.CanvasSize = UDim2.fromOffset(0, settingsBodyLayout.AbsoluteContentSize.Y + 15)
 end)
-label(settingsPanel, "TOGGLE KEY", 10, COLORS.muted, {
-    Position = UDim2.fromOffset(15, 100), Size = UDim2.new(1, -30, 0, 22),
-    Font = Enum.Font.GothamBold,
-})
-label(settingsPanel, "RightShift shows or hides the Insider window.", 11, COLORS.text, {
-    Position = UDim2.fromOffset(15, 128), Size = UDim2.new(1, -30, 0, 24),
-})
-label(settingsPanel, "SCRIPT HUB SOURCE", 10, COLORS.muted, {
-    Position = UDim2.fromOffset(15, 171), Size = UDim2.new(1, -30, 0, 22),
-    Font = Enum.Font.GothamBold,
-})
-label(settingsPanel, "ScriptBlox public search API • paginated results • source preview in editor", 11, COLORS.text, {
-    Position = UDim2.fromOffset(15, 199), Size = UDim2.new(1, -30, 0, 24),
-})
-label(settingsPanel, "FILE STORAGE", 10, COLORS.muted, {
-    Position = UDim2.fromOffset(15, 237), Size = UDim2.new(1, -30, 0, 22),
-    Font = Enum.Font.GothamBold,
-})
-label(settingsPanel, "Uses the executor's writefile / readfile APIs when available.", 11, COLORS.text, {
-    Position = UDim2.fromOffset(15, 264), Size = UDim2.new(1, -30, 0, 20),
-})
+
+local settingState = {
+    restoreLastPage = true,
+    scriptBloxIntegration = true,
+    showConsole = true,
+    compactMode = false,
+    rightShiftToggle = true,
+    draggableWindow = true,
+    alwaysOnTop = false,
+    sound = false,
+    sidebarClientCount = true,
+    debugConsole = false,
+}
+local defaultPage = "Dashboard"
+
+local function clearSettingsBody()
+    for _, child in ipairs(settingsBody:GetChildren()) do
+        if child:IsA("Frame") then child:Destroy() end
+    end
+end
+
+local function settingsSection(title, subtitle, order)
+    local section = make("Frame", settingsBody, {
+        Size = UDim2.new(1, -8, 0, 42),
+        BackgroundTransparency = 1,
+        LayoutOrder = order or 1,
+    })
+    label(section, string.upper(title), 11, COLORS.text, {
+        Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 0, 20),
+        Font = Enum.Font.GothamBold,
+    })
+    label(section, subtitle or "", 10, COLORS.muted, {
+        Position = UDim2.fromOffset(8, 20), Size = UDim2.new(1, -16, 0, 17),
+    })
+end
+
+local function settingCard(title, description, height, order)
+    local card = make("Frame", settingsBody, {
+        Size = UDim2.new(1, -8, 0, height or 82),
+        BackgroundColor3 = Color3.fromRGB(27, 27, 28),
+        BorderSizePixel = 0,
+        LayoutOrder = order or 1,
+    })
+    round(card, 8); outline(card, COLORS.line, 0.1)
+    label(card, title, 12, COLORS.text, {
+        Position = UDim2.fromOffset(16, 11), Size = UDim2.new(1, -190, 0, 23),
+        Font = Enum.Font.GothamBold,
+    })
+    label(card, description, 10, COLORS.muted, {
+        Position = UDim2.fromOffset(16, 35), Size = UDim2.new(1, -190, 0, 30),
+        TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
+    })
+    return card
+end
+
+local function settingToggle(parent, key, y)
+    local toggle = make("TextButton", parent, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -18, 0, y or 41),
+        Size = UDim2.fromOffset(49, 25),
+        BackgroundColor3 = settingState[key] and Color3.fromRGB(105, 105, 108) or Color3.fromRGB(54, 54, 55),
+        BorderSizePixel = 0,
+        Text = "",
+    })
+    round(toggle, 15)
+    local knob = make("Frame", toggle, {
+        Position = settingState[key] and UDim2.new(1, -21, 0, 4) or UDim2.fromOffset(4, 4),
+        Size = UDim2.fromOffset(17, 17),
+        BackgroundColor3 = Color3.fromRGB(245, 245, 245),
+        BorderSizePixel = 0,
+    })
+    round(knob, 10)
+    toggle.MouseButton1Click:Connect(function()
+        settingState[key] = not settingState[key]
+        TweenService:Create(knob, TweenInfo.new(0.14), {
+            Position = settingState[key] and UDim2.new(1, -21, 0, 4) or UDim2.fromOffset(4, 4),
+        }):Play()
+        toggle.BackgroundColor3 = settingState[key] and Color3.fromRGB(105, 105, 108) or Color3.fromRGB(54, 54, 55)
+    end)
+end
+
+local function renderSettingsTab(tabName)
+    activeSettingsTab = tabName
+    clearSettingsBody()
+    if tabName == "General" then
+        settingsSection("General", "Core app behavior", 1)
+        local folders = settingCard("Folders", "Quickly open the Insider workspace or view saved scripts.", 88, 2)
+        local workspaceButton = button(folders, "Open Workspace", function()
+            openSaved()
+        end, nil, UDim2.fromOffset(110, 30))
+        workspaceButton.Position = UDim2.new(1, -245, 0.5, -15)
+        local repoButton = button(folders, "Open Autoexec", function()
+            openExternal(GITHUB_URL)
+        end, nil, UDim2.fromOffset(105, 30))
+        repoButton.Position = UDim2.new(1, -125, 0.5, -15)
+        local output = settingCard("Debug Console", "Show or hide the editor output panel.", 82, 3)
+        settingToggle(output, "showConsole", 41)
+        local restart = settingCard("Restart UI", "Rebuild the current window by re-running the Insider loadstring.", 82, 4)
+        local restartButton = button(restart, "Copy Loadstring", function()
+            local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
+            if type(clip) == "function" then pcall(clip, LOADSTRING_TEXT); notify("Loadstring copied.", COLORS.green)
+            else notify("Clipboard API unavailable.", COLORS.muted) end
+        end, nil, UDim2.fromOffset(125, 31))
+        restartButton.Position = UDim2.new(1, -143, 0.5, -15)
+    elseif tabName == "Integrations" then
+        settingsSection("Integrations", "Connections and diagnostics", 1)
+        local api = settingCard("ScriptBlox", "Connect to ScriptBlox public search, fetch, filters and script details.", 82, 2)
+        settingToggle(api, "scriptBloxIntegration", 41)
+        local community = settingCard("GitHub Project", "Open project releases, report issues or read the current source.", 82, 3)
+        local open = button(community, "Open GitHub", function() openExternal(GITHUB_URL) end, nil, UDim2.fromOffset(112, 31))
+        open.Position = UDim2.new(1, -130, 0.5, -15)
+        local diag = settingCard("Connection Diagnostics", "Run a small ScriptBlox API connectivity test.", 82, 4)
+        local test = button(diag, "Test API", function()
+            task.spawn(function()
+                local body, err = httpGet("https://scriptblox.com/api/script/fetch?page=1&max=1")
+                if body then
+                    log("ScriptBlox API connectivity test passed.", "ok")
+                    notify("ScriptBlox API reachable.", COLORS.green)
+                else
+                    log("ScriptBlox API test failed: " .. tostring(err), "error")
+                    notify("ScriptBlox API unreachable.", COLORS.red)
+                end
+            end)
+        end, "accent", UDim2.fromOffset(100, 31))
+        test.Position = UDim2.new(1, -118, 0.5, -15)
+    elseif tabName == "Startup" then
+        settingsSection("Startup", "How Insider opens", 1)
+        local restore = settingCard("Restore Last Page", "Remember the current page during this client session.", 82, 2)
+        settingToggle(restore, "restoreLastPage", 41)
+        local default = settingCard("Default Page on Start", "Choose the page displayed when Insider is launched.", 112, 3)
+        local pageButtons = {"Dashboard", "Executor", "ScriptHub", "ClientManager", "Settings"}
+        for i, page in ipairs(pageButtons) do
+            local b = button(default, page, function()
+                defaultPage = page
+                for _, other in ipairs(default:GetChildren()) do
+                    if other:IsA("TextButton") then
+                        other.BackgroundColor3 = other.Text == page and COLORS.accent or COLORS.panel2
+                        other.TextColor3 = other.Text == page and Color3.fromRGB(18,16,10) or COLORS.text
+                    end
+                end
+            end, page == defaultPage and "accent" or nil, UDim2.fromOffset(94, 29))
+            b.Position = UDim2.fromOffset(14 + ((i - 1) * 101), 69)
+        end
+    elseif tabName == "Appearance" then
+        settingsSection("Appearance", "Theme and visual preferences", 1)
+        local themeCard = settingCard("Accent Theme", "Switch the highlight color used by Insider.", 92, 2)
+        local theme = button(themeCard, "Next Theme", function()
+            themeIndex = themeIndex % #THEMES + 1
+            COLORS.accent = THEMES[themeIndex].accent
+            COLORS.accentSoft = THEMES[themeIndex].soft
+            brandMark.TextColor3 = COLORS.accent
+            notify("Theme: " .. THEMES[themeIndex].name, COLORS.green)
+        end, nil, UDim2.fromOffset(110, 31))
+        theme.Position = UDim2.new(1, -128, 0.5, -15)
+        local compact = settingCard("Compact Layout", "Keep content denser when using a smaller window.", 82, 3)
+        settingToggle(compact, "compactMode", 41)
+    elseif tabName == "Window" then
+        settingsSection("Window", "Window behavior and shortcuts", 1)
+        local draggable = settingCard("Draggable Window", "Allow dragging the Insider window by its title bar.", 82, 2)
+        settingToggle(draggable, "draggableWindow", 41)
+        local hotkey = settingCard("RightShift Toggle", "Show or hide Insider using the RightShift key.", 82, 3)
+        settingToggle(hotkey, "rightShiftToggle", 41)
+        local top = settingCard("Always on Top", "A Roblox ScreenGui cannot stay above other desktop applications.", 82, 4)
+        settingToggle(top, "alwaysOnTop", 41)
+    end
+end
+
+local settingsTabButtons = {}
+for i, tabName in ipairs(settingsTabs) do
+    local b = button(settingsTabBar, tabName, function() renderSettingsTab(tabName) end,
+        tabName == activeSettingsTab and "accent" or nil, UDim2.fromOffset(94, 32))
+    b.Position = UDim2.fromOffset(10 + ((i - 1) * 101), 10)
+    settingsTabButtons[tabName] = b
+end
+renderSettingsTab("General")
+
+local function refreshDashboard()
+    local info = sessionInfo
+    if info then
+        info.Text = "PlaceId: " .. tostring(game.PlaceId)
+            .. "\nUniverseId: " .. tostring(game.GameId)
+            .. "\nPlayers in this server: " .. tostring(#Players:GetPlayers())
+            .. "\nPing: " .. getPing()
+    end
+end
+task.spawn(function()
+    while gui.Parent do
+        refreshDashboard()
+        task.wait(3)
+    end
+end)
 
 -- Window controls and dragging
 local dragging, dragInput, dragStart, startPos
