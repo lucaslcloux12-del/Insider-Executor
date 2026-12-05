@@ -187,7 +187,7 @@ local titlebar = make("Frame", main, {
     BackgroundColor3 = Color3.fromRGB(12, 12, 13),
     BorderSizePixel = 0,
 })
-local brandMark = make("ImageLabel", titlebar, {
+brandMark = make("ImageLabel", titlebar, {
     Position = UDim2.fromOffset(8, 1),
     Size = UDim2.fromOffset(28, 27),
     BackgroundTransparency = 1,
