@@ -1,4 +1,4 @@
-# INSIDER EXECUTOR v4.0
+# INSIDER EXECUTOR v4.1
 
 Central de scripts in-game inspirada no layout do Xeno, com marca própria Insider.
 
@@ -12,6 +12,8 @@ Central de scripts in-game inspirada no layout do Xeno, com marca própria Insid
 - **Script Hub:** catálogo público ScriptBlox com busca, cards com imagens/metadados, paginação, filtro Verified, Universal, Patched, Key system, Script type, Game/PlaceId, Owner, ordenação e direção.
 - **Client Manager:** lista de jogadores da sessão, avatar, nome, experiência atual e PlaceId. A lupa abre o Script Hub já filtrado pelo PlaceId da experiência atual.
 - **Settings:** abas General, Integrations, Startup, Appearance e Window.
+- **Renomear abas:** botão de lápis em cada aba, duplo clique no nome ou tecla F2 na aba ativa. Os nomes renomeados também são usados ao salvar os scripts.
+- Animações suaves na troca de páginas, seleção/entrada/fechamento de abas, hover de botões, abertura de filtros, notificações e minimização/restauração/expansão da janela.
 - Janela arrastável, minimizável, expansível e alternável com RightShift.
 - Temas de destaque e console de saída.
 
