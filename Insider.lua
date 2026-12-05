@@ -518,7 +518,7 @@ end
 
 local function renderTabs()
     for _, child in ipairs(tabStrip:GetChildren()) do
-        if child:IsA("Frame") then child:Destroy() end
+        if child:IsA("Frame") or child:IsA("TextButton") then child:Destroy() end
     end
     for _, tab in ipairs(tabs) do
         local holder = make("Frame", tabStrip, {
@@ -1159,7 +1159,8 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
-local reopenButton = button(gui, "I", function()
+local reopenButton
+reopenButton = button(gui, "I", function()
     main.Visible = true
     reopenButton.Visible = false
 end, "accent", UDim2.fromOffset(48, 45))
