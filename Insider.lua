@@ -712,6 +712,14 @@ button(editorToolbar, "↗  Attach", function()
 end, nil, UDim2.fromOffset(92, 35))
 
 -- DASHBOARD
+local dashboardScroll = make("ScrollingFrame", dashboardScroll, {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 5,
+    ScrollBarImageColor3 = COLORS.dim,
+    CanvasSize = UDim2.fromOffset(0, 780),
+})
 local function openExternal(url)
     local fn = getGlobal("openbrowser") or getGlobal("open_url") or getGlobal("openurl")
     if type(fn) == "function" then
@@ -731,7 +739,7 @@ local GITHUB_URL = "https://github.com/lucaslcloux12-del/Insider-Executor"
 local RAW_URL = "https://raw.githubusercontent.com/lucaslcloux12-del/Insider-Executor/main/Insider.lua"
 local LOADSTRING_TEXT = 'loadstring(game:HttpGet("' .. RAW_URL .. '"))()'
 
-local dashTop = make("Frame", dashboardPage, {
+local dashTop = make("Frame", dashboardScroll, {
     Position = UDim2.fromOffset(22, 20),
     Size = UDim2.new(1, -44, 0, 170),
     BackgroundColor3 = Color3.fromRGB(27, 27, 28),
@@ -790,9 +798,9 @@ dashboardTile("♧", "Join Our Community", "Feedback, updates and issues", "Open
     openExternal(GITHUB_URL .. "/issues")
 end, 3)
 
-local updatesCard = make("Frame", dashboardPage, {
+local updatesCard = make("Frame", dashboardScroll, {
     Position = UDim2.fromOffset(22, 205),
-    Size = UDim2.new(1, -44, 0, 300),
+    Size = UDim2.new(1, -44, 0, 310),
     BackgroundColor3 = Color3.fromRGB(27, 27, 28),
     BorderSizePixel = 0,
 })
@@ -846,8 +854,8 @@ for i, text in ipairs(updateItems) do
     })
 end
 
-local creditsCard = make("Frame", dashboardPage, {
-    Position = UDim2.fromOffset(22, 520),
+local creditsCard = make("Frame", dashboardScroll, {
+    Position = UDim2.fromOffset(22, 530),
     Size = UDim2.new(1, -44, 0, 166),
     BackgroundColor3 = Color3.fromRGB(27, 27, 28),
     BorderSizePixel = 0,
@@ -877,6 +885,15 @@ label(creditsCard, "♛   LucaslcGamer12  —  Creator & Developer", 11, COLORS.
 label(creditsCard, "✦   @tiktoklucas._.01  —  Made by", 11, COLORS.muted, {
     Position = UDim2.fromOffset(17, 117),
     Size = UDim2.new(1, -34, 0, 25),
+})
+local sessionInfo = label(dashboardScroll, "PlaceId: " .. tostring(game.PlaceId), 9, COLORS.muted, {
+    Position = UDim2.fromOffset(23, 704),
+    Size = UDim2.new(1, -170, 0, 18),
+})
+local fpsStat = label(dashboardScroll, "FPS: —", 9, COLORS.muted, {
+    Position = UDim2.new(1, -100, 0, 704),
+    Size = UDim2.fromOffset(75, 18),
+    TextXAlignment = Enum.TextXAlignment.Right,
 })
 
 -- SCRIPTBLOX HUB
@@ -1301,6 +1318,7 @@ local function addScriptCard(item, index)
     runButton.AnchorPoint = Vector2.new(0, 1)
 end
 
+local searchScriptBlox
 local function applyFilterState()
     hubFilters.verified = filterControls.verified
     hubFilters.universal = filterControls.universal
@@ -1334,7 +1352,7 @@ local function resetFilterState()
     end
     modeIndex = 1; modeButton.Text = "Any  ▾"
     ownerFilterInput.Text = ""; gameFilterInput.Text = ""
-    sortIndex = 1; sortModes[sortIndex] = sortModes[1]
+    sortIndex = 1
     sortFieldButton.Text = "Update date  ▾"
     orderValue = "desc"; orderButton.Text = "Descending  ▾"
     searchInput.Text = ""
@@ -1364,7 +1382,7 @@ local function buildHubUrl(query)
     return "https://scriptblox.com/api/script/fetch?" .. table.concat(params, "&")
 end
 
-function searchScriptBlox(append)
+searchScriptBlox = function(append)
     if isLoading then return end
     isLoading = true
     if not append then
@@ -1568,7 +1586,6 @@ local function refreshPlayerList()
         end, nil, UDim2.fromOffset(32, 32))
         searchForGame.Position = UDim2.new(1, -199, 0.5, -16)
         searchForGame.TextSize = 18
-        searchForGame.Tooltip = "Search ScriptBlox for this player's current game"
         local placeLabel = label(row, "#  PID: " .. tostring(game.PlaceId), 10, COLORS.text, {
             Position = UDim2.new(1, -162, 0, 0),
             Size = UDim2.fromOffset(105, 73),
@@ -1820,10 +1837,11 @@ task.spawn(function()
     end
 end)
 
+
 -- Window controls and dragging
 local dragging, dragInput, dragStart, startPos
 titlebar.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+    if settingState.draggableWindow and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
         dragging = true
         dragStart = input.Position
         startPos = main.Position
@@ -1870,17 +1888,17 @@ closeButton.MouseButton1Click:Connect(function()
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
-    if not processed and input.KeyCode == Enum.KeyCode.RightShift then
+    if not processed and settingState.rightShiftToggle and input.KeyCode == Enum.KeyCode.RightShift then
         main.Visible = not main.Visible
         reopenButton.Visible = not main.Visible
     end
 end)
 
 -- Initial page + editor
-for id, p in pairs(pageFrames) do p.Visible = id == "Executor" end
+for id, p in pairs(pageFrames) do p.Visible = id == defaultPage end
 for id, item in pairs(navButtons) do
-    item.bar.Visible = id == "Executor"
-    item.button.BackgroundColor3 = id == "Executor" and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
+    item.bar.Visible = id == defaultPage
+    item.button.BackgroundColor3 = id == defaultPage and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
 end
 renderTabs()
 log("Insider Executor v3.0 initialized.", "ok")
