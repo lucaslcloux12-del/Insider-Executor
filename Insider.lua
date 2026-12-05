@@ -1,5 +1,5 @@
 --[[
-    INSIDER EXECUTOR v4.6
+    INSIDER EXECUTOR v4.7
     Xeno-inspired in-game Luau workbench
     Made by @tiktoklucas._.01
     Creator: LucaslcGamer12
@@ -182,7 +182,7 @@ outline(main, Color3.fromRGB(74, 74, 76), 0.05)
 local brandMark
 local sideBrandMark
 local reopenIcon
-local INSIDER_LOGO_BASE64 = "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"
+local INSIDER_LOGO_BASE64 = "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"
 
 local titlebar = make("Frame", main, {
     Size = UDim2.new(1, 0, 0, 29),
@@ -202,7 +202,7 @@ label(titlebar, "INSIDER", 16, COLORS.text, {
     Size = UDim2.fromOffset(102, 29),
     Font = Enum.Font.GothamBlack,
 })
-label(titlebar, "v4.6", 9, COLORS.muted, {
+label(titlebar, "v4.7", 9, COLORS.muted, {
     Position = UDim2.fromOffset(143, 1),
     Size = UDim2.fromOffset(32, 27),
 })
@@ -1000,7 +1000,7 @@ end
 dashboardTile("WEB", "Visit Our Website", "Insider project on GitHub", "Open Website", function()
     openExternal(GITHUB_URL)
 end, 1)
-dashboardTile("4.2", "Version: v4.6", "Xeno-inspired in-game edition", "Copy Loadstring", function()
+dashboardTile("4.2", "Version: v4.7", "Xeno-inspired in-game edition", "Copy Loadstring", function()
     local clip = getGlobal("setclipboard") or getGlobal("toclipboard")
     if type(clip) == "function" and pcall(clip, LOADSTRING_TEXT) then
         notify("Insider loadstring copied.", COLORS.green)
@@ -1415,80 +1415,97 @@ local function installInsiderLogo()
     end
 
     if type(writeFile) ~= "function" then
-        local message = "LOGO ERROR: writefile() not found; checked getgenv, script environment and _G."
+        local message = "LOGO ERROR: writefile() is unavailable in this executor."
         log(message, "error")
         notify("Logo unavailable: writefile() missing.", COLORS.red)
         warn("[Insider] " .. message)
         return
     end
     if type(getAsset) ~= "function" then
-        local message = "LOGO ERROR: getcustomasset()/getsynasset() not found."
+        local message = "LOGO ERROR: getcustomasset()/getsynasset() is unavailable."
         log(message, "error")
-        notify("Logo unavailable: custom asset function missing.", COLORS.red)
+        notify("Logo unavailable: custom asset API missing.", COLORS.red)
         warn("[Insider] " .. message)
         return
     end
 
     local pngBytes = decodeLogoBase64(INSIDER_LOGO_BASE64)
-    if type(pngBytes) ~= "string" or #pngBytes < 1000
+    if type(pngBytes) ~= "string" or #pngBytes < 4000
         or pngBytes:sub(1, 8) ~= string.char(137, 80, 78, 71, 13, 10, 26, 10) then
-        local message = "LOGO ERROR: embedded PNG failed its signature check."
+        local message = "LOGO ERROR: embedded approved PNG failed validation."
         log(message, "error")
-        notify("Logo unavailable: embedded PNG is invalid.", COLORS.red)
+        notify("Logo unavailable: PNG data is invalid.", COLORS.red)
         warn("[Insider] " .. message)
         return
     end
 
+    -- Xeno queues writefile operations in its virtual filesystem. Its
+    -- getcustomasset implementation may yield while waiting for that file
+    -- to synchronize, so registration must run in its own task.
     local path = "InsiderLogo.png"
-    local writeOK, writeResult = pcall(writeFile, path, pngBytes)
+    local writeOK, writeError = pcall(writeFile, path, pngBytes)
     if not writeOK then
-        local message = "LOGO ERROR: writefile failed: " .. tostring(writeResult)
+        local message = "LOGO ERROR: writefile failed: " .. tostring(writeError)
         log(message, "error")
-        notify("Logo unavailable: PNG could not be saved.", COLORS.red)
+        notify("Logo unavailable: could not write PNG.", COLORS.red)
         warn("[Insider] " .. message)
         return
     end
 
-    local assetOK, asset = pcall(getAsset, path)
-    if not assetOK or type(asset) ~= "string" or asset == "" then
-        local message = "LOGO ERROR: asset registration failed: " .. tostring(asset)
-        log(message, "error")
-        notify("Logo unavailable: executor rejected the PNG.", COLORS.red)
-        warn("[Insider] " .. message)
-        return
-    end
+    task.spawn(function()
+        local asset
+        local lastError = "asset not ready"
+        for attempt = 1, 8 do
+            local assetOK, result = pcall(getAsset, path)
+            if assetOK and type(result) == "string" and result ~= "" then
+                asset = result
+                break
+            end
+            lastError = tostring(result)
+            task.wait(0.15)
+        end
 
-    local applied, failed = 0, 0
-    for _, imageObject in ipairs({brandMark, sideBrandMark, reopenIcon}) do
-        if imageObject and imageObject.Parent then
-            local ok, err = pcall(function()
-                imageObject.Image = asset
-                imageObject.ImageTransparency = 0
-            end)
-            if ok then
-                applied = applied + 1
-            else
-                failed = failed + 1
-                log("Logo ImageLabel error: " .. tostring(err), "error")
+        if not asset then
+            local message = "LOGO ERROR: getcustomasset failed after retries: " .. lastError
+            log(message, "error")
+            notify("Logo unavailable: asset registration failed.", COLORS.red)
+            warn("[Insider] " .. message)
+            return
+        end
+
+        local applied, failed = 0, 0
+        for _, imageObject in ipairs({brandMark, sideBrandMark, reopenIcon}) do
+            if imageObject and imageObject.Parent then
+                local ok, err = pcall(function()
+                    imageObject.Image = asset
+                    imageObject.ImageTransparency = 0
+                    imageObject.Visible = true
+                end)
+                if ok then
+                    applied = applied + 1
+                else
+                    failed = failed + 1
+                    log("Logo ImageLabel assignment failed: " .. tostring(err), "error")
+                end
             end
         end
-    end
 
-    pcall(function()
-        game:GetService("ContentProvider"):PreloadAsync({brandMark, sideBrandMark, reopenIcon})
+        pcall(function()
+            game:GetService("ContentProvider"):PreloadAsync({brandMark, sideBrandMark, reopenIcon})
+        end)
+
+        if applied == 3 and failed == 0 then
+            local message = "Approved Insider PNG applied to all 3 positions. Asset API: " .. tostring(assetSource)
+            log(message, "ok")
+            notify("Insider logo loaded successfully.", COLORS.green)
+            warn("[Insider] " .. message)
+        else
+            local message = "LOGO WARNING: applied to " .. tostring(applied) .. "/3 image labels."
+            log(message, "error")
+            notify(message, COLORS.red)
+            warn("[Insider] " .. message)
+        end
     end)
-
-    if applied == 3 and failed == 0 then
-        local message = "Original PNG applied to all 3 positions using " .. tostring(assetSource) .. "."
-        log(message, "ok")
-        notify("Insider PNG logo loaded.", COLORS.green)
-        warn("[Insider] " .. message)
-    else
-        local message = "LOGO WARNING: applied to " .. tostring(applied) .. " of 3 ImageLabels."
-        log(message, "error")
-        notify(message, COLORS.red)
-        warn("[Insider] " .. message)
-    end
 end
 
 local function formatCount(value)
@@ -2455,14 +2472,14 @@ for id, item in pairs(navButtons) do
     item.button.BackgroundColor3 = id == defaultPage and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
 end
 renderTabs()
-log("Insider Executor v4.6 initialized.", "ok")
+log("Insider Executor v4.7 initialized.", "ok")
 log("Script Hub connects to ScriptBlox public search. Inspect source before running.")
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
     fpsStat.Text = tostring(math.floor(1 / math.max(dt, 0.001)))
 end)
 
-notify("Insider Executor v4.6 loaded.", COLORS.green)
+notify("Insider Executor v4.7 loaded.", COLORS.green)
 task.delay(0.65, function()
     if gui.Parent then installInsiderLogo() end
 end)
