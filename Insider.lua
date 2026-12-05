@@ -207,7 +207,8 @@ local content = create("Frame", main, {
     BorderSizePixel = 0,
 })
 
-local reopen = textButton(gui, "I", function()
+local reopen
+reopen = textButton(gui, "I", function()
     main.Visible = true
     reopen.Visible = false
 end, false, UDim2.fromOffset(48, 46))
@@ -231,7 +232,9 @@ local lineNumberLabel
 local editorBox
 local tabStrip
 local outputBox
+local fullConsole
 local outputPanel
+local showPage
 local currentFPS = 0
 local frameTotal, frameTime = 0, 0
 local minimized = false
@@ -251,16 +254,23 @@ local function pushOutput(message, kind)
     local prefix = kind == "error" and "[ERROR]" or (kind == "success" and "[OK]" or "[LOG]")
     table.insert(outputLines, stamp .. " " .. prefix .. " " .. tostring(message))
     while #outputLines > 120 do table.remove(outputLines, 1) end
+    local combined = table.concat(outputLines, "\n")
     if outputBox then
-        outputBox.Text = table.concat(outputLines, "\n")
+        outputBox.Text = combined
         outputBox.CursorPosition = -1
         outputBox.SelectionStart = -1
+    end
+    if fullConsole then
+        fullConsole.Text = combined
+        fullConsole.CursorPosition = -1
+        fullConsole.SelectionStart = -1
     end
 end
 
 local function clearOutput()
     table.clear(outputLines)
     if outputBox then outputBox.Text = "" end
+    if fullConsole then fullConsole.Text = "" end
 end
 
 local function getPing()
@@ -772,7 +782,7 @@ textLabel(consolePage, "CONSOLE", 13, COLORS.text, Enum.Font.GothamBold, {
 local consoleClear = textButton(consolePage, "CLEAR LOG", clearOutput, true, UDim2.fromOffset(85, 28))
 consoleClear.AnchorPoint = Vector2.new(1, 0)
 consoleClear.Position = UDim2.new(1, -14, 0, 9)
-local fullConsole = create("TextBox", consolePage, {
+fullConsole = create("TextBox", consolePage, {
     Position = UDim2.fromOffset(14, 48),
     Size = UDim2.new(1, -28, 1, -62),
     BackgroundColor3 = Color3.fromRGB(10, 10, 14),
@@ -858,7 +868,7 @@ local function refreshConsole()
     end
 end
 
-local function showPage(name)
+showPage = function(name)
     selectedPage = name
     for pageName, frame in pairs(pageFrames) do
         frame.Visible = pageName == name
