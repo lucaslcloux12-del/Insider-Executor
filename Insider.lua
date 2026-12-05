@@ -113,11 +113,20 @@ local function button(parent, text, callback, style, size)
     b.MouseButton1Click:Connect(function()
         if callback then callback() end
     end)
+    local hoverScale = make("UIScale", b, {Scale = 1})
     b.MouseEnter:Connect(function()
-        TweenService:Create(b, TweenInfo.new(0.12), {BackgroundTransparency = 0.08}):Play()
+        TweenService:Create(b, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.06}):Play()
+        TweenService:Create(hoverScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 1.025}):Play()
     end)
     b.MouseLeave:Connect(function()
-        TweenService:Create(b, TweenInfo.new(0.12), {BackgroundTransparency = 0}):Play()
+        TweenService:Create(b, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0}):Play()
+        TweenService:Create(hoverScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 1}):Play()
+    end)
+    b.MouseButton1Down:Connect(function()
+        TweenService:Create(hoverScale, TweenInfo.new(0.07), {Scale = 0.97}):Play()
+    end)
+    b.MouseButton1Up:Connect(function()
+        TweenService:Create(hoverScale, TweenInfo.new(0.10), {Scale = 1.025}):Play()
     end)
     return b
 end
@@ -279,15 +288,8 @@ local function createNav(id, icon, name)
         Font = Enum.Font.GothamSemibold,
     })
     navButtons[id] = {button = b, bar = activeBar}
-    b.MouseButton1Click:Connect(function() 
-        if pageFrames[id] then
-            currentPage = id
-            for key, item in pairs(pageFrames) do item.Visible = key == id end
-            for key, item in pairs(navButtons) do
-                item.bar.Visible = key == id
-                item.button.BackgroundColor3 = key == id and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
-            end
-        end
+    b.MouseButton1Click:Connect(function()
+        if pageFrames[id] and switchPage then switchPage(id) end
     end)
 end
 
@@ -429,10 +431,10 @@ local nextTabId = 2
 local function newTab(name, source)
     local id = nextTabId
     nextTabId += 1
-    table.insert(tabs, {id = id, name = name or ("Script " .. tostring(id)), source = source or ""})
+    table.insert(tabs, {id = id, name = name or "Untitled", source = source or ""})
     activeTabId = id
 end
-table.insert(tabs, {id = 1, name = "Script 1", source = "-- Welcome to Insider Executor\nprint('Hello from Insider')"})
+table.insert(tabs, {id = 1, name = "Welcome", source = "-- Welcome to Insider Executor\nprint('Hello from Insider')"})
 local tabStrip = make("ScrollingFrame", editorPage, {
     Position = UDim2.fromOffset(20, 13),
     Size = UDim2.new(1, -40, 0, 44),
@@ -509,44 +511,172 @@ local function getActiveTab()
     return tabs[1]
 end
 
-local function syncEditor()
+local function syncEditor(animate)
     local tab = getActiveTab()
-    if tab then
+    if not tab then return end
+
+    if animate then
+        local tabId = tab.id
+        local fadeOut = TweenService:Create(codeBox, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            TextTransparency = 0.62,
+        })
+        fadeOut:Play()
+        fadeOut.Completed:Connect(function()
+            if not codeBox.Parent or activeTabId ~= tabId then return end
+            codeBox.Text = tab.source
+            local fadeIn = TweenService:Create(codeBox, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                TextTransparency = 0,
+            })
+            fadeIn:Play()
+        end)
+    else
         codeBox.Text = tab.source
+        codeBox.TextTransparency = 0
     end
 end
 
+local function promptRenameTab(tab)
+    if not tab then return end
+    local overlay = make("Frame", main, {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+        BackgroundTransparency = 0.42,
+        BorderSizePixel = 0,
+        ZIndex = 60,
+    })
+    local panel = make("Frame", overlay, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(390, 174),
+        BackgroundColor3 = COLORS.panel,
+        BorderSizePixel = 0,
+        ZIndex = 61,
+    })
+    round(panel, 9)
+    outline(panel, COLORS.accent, 0.15)
+    label(panel, "RENAME SCRIPT", 13, COLORS.text, {
+        Position = UDim2.fromOffset(18, 12),
+        Size = UDim2.new(1, -36, 0, 25),
+        Font = Enum.Font.GothamBold,
+        ZIndex = 62,
+    })
+    label(panel, "Choose a clear name for this editor tab.", 10, COLORS.muted, {
+        Position = UDim2.fromOffset(18, 39),
+        Size = UDim2.new(1, -36, 0, 20),
+        ZIndex = 62,
+    })
+    local nameInput = textBox(panel, "Script name...", {
+        Position = UDim2.fromOffset(18, 68),
+        Size = UDim2.new(1, -36, 0, 37),
+        Text = tab.name,
+        TextSize = 12,
+        ZIndex = 63,
+        MaxLength = 56,
+    })
+    local closed = false
+    local function finishRename(save)
+        if closed then return end
+        closed = true
+        if save then
+            local newName = nameInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
+            if newName == "" then
+                closed = false
+                notify("A tab name cannot be empty.", COLORS.red)
+                return
+            end
+            tab.name = newName
+            renderTabs()
+            notify("Tab renamed to " .. newName, COLORS.green)
+        end
+        overlay:Destroy()
+    end
+    local cancel = button(panel, "Cancel", function() finishRename(false) end, nil, UDim2.fromOffset(88, 31))
+    cancel.Position = UDim2.new(1, -204, 1, -45)
+    cancel.ZIndex = 63
+    local save = button(panel, "Save name", function() finishRename(true) end, "accent", UDim2.fromOffset(100, 31))
+    save.Position = UDim2.new(1, -112, 1, -45)
+    save.ZIndex = 63
+    nameInput.FocusLost:Connect(function(enterPressed)
+        if enterPressed then finishRename(true) end
+    end)
+    TweenService:Create(panel, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.fromOffset(410, 184),
+    }):Play()
+    task.defer(function()
+        if nameInput.Parent then nameInput:CaptureFocus() end
+    end)
+end
+
+local lastTabTitleClick = 0
 local function renderTabs()
     for _, child in ipairs(tabStrip:GetChildren()) do
         if child:IsA("Frame") or child:IsA("TextButton") then child:Destroy() end
     end
-    for _, tab in ipairs(tabs) do
+
+    for index, tab in ipairs(tabs) do
         local holder = make("Frame", tabStrip, {
-            Size = UDim2.fromOffset(128, 38),
+            Size = UDim2.fromOffset(168, 38),
             BackgroundColor3 = tab.id == activeTabId and Color3.fromRGB(32, 32, 33) or Color3.fromRGB(22, 22, 23),
             BorderSizePixel = 0,
+            LayoutOrder = index,
         })
         round(holder, 8)
         if tab.id == activeTabId then outline(holder, COLORS.accent, 0) end
+
         local selectBtn = make("TextButton", holder, {
-            Position = UDim2.fromOffset(0, 0),
-            Size = UDim2.new(1, -30, 1, 0),
+            Position = UDim2.fromOffset(3, 0),
+            Size = UDim2.new(1, -58, 1, 0),
             BackgroundTransparency = 1,
             Text = tab.name,
-            TextColor3 = COLORS.text,
+            TextColor3 = tab.id == activeTabId and COLORS.text or COLORS.muted,
             Font = Enum.Font.GothamSemibold,
             TextSize = 11,
             TextTruncate = Enum.TextTruncate.AtEnd,
         })
         selectBtn.MouseButton1Click:Connect(function()
-            activeTabId = tab.id
-            syncEditor()
-            renderTabs()
+            local now = os.clock()
+            local isDoubleClick = now - lastTabTitleClick < 0.34
+            lastTabTitleClick = now
+            if isDoubleClick then
+                promptRenameTab(tab)
+            else
+                activeTabId = tab.id
+                syncEditor(true)
+                renderTabs()
+            end
         end)
+
+        local renameTab = make("TextButton", holder, {
+            Position = UDim2.new(1, -53, 0, 7),
+            Size = UDim2.fromOffset(22, 24),
+            BackgroundColor3 = Color3.fromRGB(44, 44, 45),
+            BorderSizePixel = 0,
+            Text = "✎",
+            TextColor3 = COLORS.muted,
+            Font = Enum.Font.Gotham,
+            TextSize = 12,
+        })
+        round(renameTab, 5)
+        renameTab.MouseButton1Click:Connect(function()
+            promptRenameTab(tab)
+        end)
+        renameTab.MouseEnter:Connect(function()
+            TweenService:Create(renameTab, TweenInfo.new(0.1), {
+                BackgroundColor3 = Color3.fromRGB(65, 54, 34),
+                TextColor3 = COLORS.accentSoft,
+            }):Play()
+        end)
+        renameTab.MouseLeave:Connect(function()
+            TweenService:Create(renameTab, TweenInfo.new(0.1), {
+                BackgroundColor3 = Color3.fromRGB(44, 44, 45),
+                TextColor3 = COLORS.muted,
+            }):Play()
+        end)
+
         local closeTab = make("TextButton", holder, {
-            Position = UDim2.new(1, -28, 0, 7),
-            Size = UDim2.fromOffset(21, 23),
-            BackgroundColor3 = Color3.fromRGB(48, 48, 49),
+            Position = UDim2.new(1, -27, 0, 7),
+            Size = UDim2.fromOffset(21, 24),
+            BackgroundColor3 = Color3.fromRGB(44, 44, 45),
             BorderSizePixel = 0,
             Text = "×",
             TextColor3 = COLORS.muted,
@@ -555,23 +685,55 @@ local function renderTabs()
         })
         round(closeTab, 5)
         closeTab.MouseButton1Click:Connect(function()
-            if #tabs <= 1 then
-                tab.source = ""
-                activeTabId = tab.id
-            else
-                for i, entry in ipairs(tabs) do
-                    if entry.id == tab.id then
+            for i, entry in ipairs(tabs) do
+                if entry.id == tab.id then
+                    if #tabs == 1 then
+                        entry.name = "Untitled"
+                        entry.source = ""
+                        activeTabId = entry.id
+                    else
                         table.remove(tabs, i)
-                        break
+                        if activeTabId == tab.id then
+                            local nextTab = tabs[math.min(i, #tabs)]
+                            activeTabId = nextTab.id
+                        end
                     end
+                    break
                 end
-                if activeTabId == tab.id then activeTabId = tabs[math.max(1, #tabs)].id end
             end
-            syncEditor()
+            syncEditor(true)
             renderTabs()
         end)
+        closeTab.MouseEnter:Connect(function()
+            TweenService:Create(closeTab, TweenInfo.new(0.1), {
+                BackgroundColor3 = Color3.fromRGB(74, 36, 38),
+                TextColor3 = COLORS.red,
+            }):Play()
+        end)
+        closeTab.MouseLeave:Connect(function()
+            TweenService:Create(closeTab, TweenInfo.new(0.1), {
+                BackgroundColor3 = Color3.fromRGB(44, 44, 45),
+                TextColor3 = COLORS.muted,
+            }):Play()
+        end)
+
+        holder.MouseEnter:Connect(function()
+            if tab.id ~= activeTabId then
+                TweenService:Create(holder, TweenInfo.new(0.12), {
+                    BackgroundColor3 = Color3.fromRGB(36, 36, 37),
+                }):Play()
+            end
+        end)
+        holder.MouseLeave:Connect(function()
+            if tab.id ~= activeTabId then
+                TweenService:Create(holder, TweenInfo.new(0.12), {
+                    BackgroundColor3 = Color3.fromRGB(22, 22, 23),
+                }):Play()
+            end
+        end)
     end
-    tabStrip.CanvasSize = UDim2.fromOffset(#tabs * 134 + 50, 0)
+
+    tabStrip.CanvasSize = UDim2.fromOffset(#tabs * 174 + 50, 0)
     local add = make("TextButton", tabStrip, {
         Size = UDim2.fromOffset(39, 38),
         BackgroundColor3 = COLORS.panel2,
@@ -580,12 +742,25 @@ local function renderTabs()
         TextColor3 = COLORS.muted,
         Font = Enum.Font.Gotham,
         TextSize = 20,
+        LayoutOrder = #tabs + 1,
     })
     round(add, 8)
     add.MouseButton1Click:Connect(function()
-        newTab("Script " .. tostring(nextTabId), "")
-        syncEditor()
+        newTab("Untitled", "")
+        syncEditor(true)
         renderTabs()
+    end)
+    add.MouseEnter:Connect(function()
+        TweenService:Create(add, TweenInfo.new(0.12), {
+            BackgroundColor3 = Color3.fromRGB(62, 50, 31),
+            TextColor3 = COLORS.accentSoft,
+        }):Play()
+    end)
+    add.MouseLeave:Connect(function()
+        TweenService:Create(add, TweenInfo.new(0.12), {
+            BackgroundColor3 = COLORS.panel2,
+            TextColor3 = COLORS.muted,
+        }):Play()
     end)
 end
 
@@ -1212,12 +1387,38 @@ local function clearHubResults()
     resultsFrame.CanvasPosition = Vector2.new(0, 0)
 end
 
-local function switchPage(pageId)
+switchPage = function(pageId)
+    if not pageFrames[pageId] then return end
+    local target = pageFrames[pageId]
     currentPage = pageId
-    for id, page in pairs(pageFrames) do page.Visible = id == pageId end
+
+    for id, page in pairs(pageFrames) do
+        if id == pageId then
+            page.Visible = true
+            page.Position = UDim2.fromOffset(16, 0)
+            TweenService:Create(page, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                Position = UDim2.fromOffset(0, 0),
+            }):Play()
+        else
+            page.Visible = false
+            page.Position = UDim2.fromOffset(0, 0)
+        end
+    end
+
     for id, item in pairs(navButtons) do
-        item.bar.Visible = id == pageId
-        item.button.BackgroundColor3 = id == pageId and Color3.fromRGB(28, 28, 29) or COLORS.sidebar
+        local active = id == pageId
+        item.bar.Visible = active
+        if active then
+            item.bar.Size = UDim2.new(0, 0, 1, 0)
+            TweenService:Create(item.bar, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                Size = UDim2.new(0, 3, 1, 0),
+            }):Play()
+        else
+            item.bar.Size = UDim2.new(0, 3, 1, 0)
+        end
+        TweenService:Create(item.button, TweenInfo.new(0.16), {
+            BackgroundColor3 = active and Color3.fromRGB(28, 28, 29) or COLORS.sidebar,
+        }):Play()
     end
 end
 
@@ -1944,34 +2145,92 @@ UserInputService.InputChanged:Connect(function(input)
 end)
 
 local reopenButton
+local minimizeWindow
+local openWindow
 reopenButton = button(gui, "I", function()
-    main.Visible = true
-    reopenButton.Visible = false
+    if openWindow then openWindow() end
 end, "accent", UDim2.fromOffset(48, 45))
 reopenButton.AnchorPoint = Vector2.new(0, 1)
 reopenButton.Position = UDim2.new(0, 15, 1, -15)
 reopenButton.Visible = false
 reopenButton.TextSize = 19
 
+local normalWindowSize = main.Size
+local normalWindowPosition = main.Position
+local windowAnimating = false
+
+minimizeWindow = function()
+    if windowAnimating or not main.Visible then return end
+    windowAnimating = true
+    normalWindowSize = main.Size
+    normalWindowPosition = main.Position
+    local tween = TweenService:Create(main, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+        Size = UDim2.fromOffset(54, 48),
+        Position = UDim2.fromScale(0.5, 0.5),
+    })
+    tween:Play()
+    tween.Completed:Connect(function()
+        if not gui.Parent then return end
+        main.Visible = false
+        main.Size = normalWindowSize
+        main.Position = normalWindowPosition
+        reopenButton.Visible = true
+        windowAnimating = false
+    end)
+end
+
+openWindow = function()
+    if windowAnimating or main.Visible then return end
+    windowAnimating = true
+    main.Visible = true
+    main.Size = UDim2.fromOffset(54, 48)
+    main.Position = UDim2.fromScale(0.5, 0.5)
+    reopenButton.Visible = false
+    local tween = TweenService:Create(main, TweenInfo.new(0.27, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = normalWindowSize,
+        Position = normalWindowPosition,
+    })
+    tween:Play()
+    tween.Completed:Connect(function()
+        windowAnimating = false
+    end)
+end
+
 minimizedButton.MouseButton1Click:Connect(function()
-    main.Visible = false
-    reopenButton.Visible = true
+    minimizeWindow()
 end)
 expandButton.MouseButton1Click:Connect(function()
+    local expanded
     if main.Size.X.Offset > viewport.X * 0.9 then
-        main.Size = UDim2.fromOffset(math.clamp(viewport.X * 0.82, 760, 1500), math.clamp(viewport.Y * 0.82, 500, 950))
+        expanded = UDim2.fromOffset(math.clamp(viewport.X * 0.82, 760, 1500), math.clamp(viewport.Y * 0.82, 500, 950))
     else
-        main.Size = UDim2.fromOffset(winW, winH)
+        expanded = UDim2.fromOffset(winW, winH)
     end
+    normalWindowSize = expanded
+    TweenService:Create(main, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        Size = expanded,
+    }):Play()
 end)
 closeButton.MouseButton1Click:Connect(function()
-    gui:Destroy()
+    if windowAnimating then return end
+    windowAnimating = true
+    local tween = TweenService:Create(main, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+        Size = UDim2.fromOffset(40, 35),
+        Position = UDim2.fromScale(0.5, 0.5),
+    })
+    tween:Play()
+    tween.Completed:Connect(function()
+        gui:Destroy()
+    end)
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
     if not processed and settingState.rightShiftToggle and input.KeyCode == Enum.KeyCode.RightShift then
-        main.Visible = not main.Visible
-        reopenButton.Visible = not main.Visible
+        if main.Visible then
+            minimizeWindow()
+        else
+            openWindow()
+        end
     end
 end)
 
