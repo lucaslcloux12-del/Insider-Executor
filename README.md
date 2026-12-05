@@ -1,4 +1,4 @@
-# INSIDER EXECUTOR v4.1
+# INSIDER EXECUTOR v4.2
 
 Central de scripts in-game inspirada no layout do Xeno, com marca própria Insider.
 
@@ -8,6 +8,7 @@ Central de scripts in-game inspirada no layout do Xeno, com marca própria Insid
 ## Interface
 
 - **Dashboard:** links do projeto, versão, novidades e créditos.
+- **Identidade visual:** símbolo original Insider em prata e dourado, usado no topbar, na barra lateral e no botão flutuante de reabertura.
 - **Executor:** editor Luau com várias abas, numeração de linhas, Execute, Clear, Kill Roblox (limitação informativa), Save, Open e Attach (identificação da sessão atual).
 - **Script Hub:** catálogo público ScriptBlox com busca, cards com imagens/metadados, paginação, filtro Verified, Universal, Patched, Key system, Script type, Game/PlaceId, Owner, ordenação e direção.
 - **Client Manager:** lista de jogadores da sessão, avatar, nome, experiência atual e PlaceId. A lupa abre o Script Hub já filtrado pelo PlaceId da experiência atual.
@@ -16,6 +17,11 @@ Central de scripts in-game inspirada no layout do Xeno, com marca própria Insid
 - Animações suaves na troca de páginas, seleção/entrada/fechamento de abas, hover de botões, abertura de filtros, notificações e minimização/restauração/expansão da janela.
 - Janela arrastável, minimizável, expansível e alternável com RightShift.
 - Temas de destaque e console de saída.
+- Controles com rótulos textuais limpos, sem pictogramas genéricos.
+
+## Logo
+
+O arquivo oficial da marca está em `assets/insider-logo.png`. O script baixa a imagem do repositório e tenta registrá-la como asset local usando `writefile` e `getcustomasset`/`getsynasset`. Se essas funções não estiverem disponíveis, usa um fallback tipográfico simples.
 
 ## Loadstring
 
